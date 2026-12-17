@@ -73,7 +73,7 @@
           ]
         },
         "level1-latest": {
-          "latest-run": "2026-12-17T07:53:51.527Z",
+          "latest-run": "2026-12-17T08:53:48.161Z",
           "builds": [
             {
               "date": "2025-03-11T15:44:54.930Z",
@@ -120,7 +120,7 @@
           ]
         },
         "level1-commits": {
-          "latest-run": "2026-12-17T07:53:51.526Z",
+          "latest-run": "2026-12-17T08:53:48.160Z",
           "builds": [
             {
               "date": "2025-03-11T15:44:54.418Z",
@@ -170,7 +170,7 @@
           ]
         },
         "level0-latest": {
-          "latest-run": "2026-12-17T07:53:51.527Z",
+          "latest-run": "2026-12-17T08:53:48.161Z",
           "builds": [
             {
               "date": "2025-03-11T15:44:54.927Z",
@@ -184,7 +184,7 @@
     "claims-network": {
       "publications": {
         "all-commits": {
-          "latest-run": "2026-12-17T07:53:51.844Z",
+          "latest-run": "2026-12-17T08:53:48.486Z",
           "builds": [
             {
               "date": "2025-01-16T15:14:46.549Z",
@@ -276,7 +276,7 @@
           ]
         },
         "latest": {
-          "latest-run": "2026-12-17T07:53:51.844Z",
+          "latest-run": "2026-12-17T08:53:48.487Z",
           "builds": [
             {
               "date": "2025-01-17T12:10:16.837Z",
@@ -369,7 +369,7 @@
     "ldes-server-for-developers": {
       "publications": {
         "all-commits": {
-          "latest-run": "2026-12-17T07:53:55.896Z",
+          "latest-run": "2026-12-17T08:54:04.291Z",
           "builds": [
             {
               "date": "2025-01-20T13:42:57.769Z",
@@ -454,7 +454,7 @@
           ]
         },
         "latest": {
-          "latest-run": "2026-12-17T07:53:55.896Z",
+          "latest-run": "2026-12-17T08:54:04.291Z",
           "builds": [
             {
               "date": "2025-01-20T13:42:57.772Z",
@@ -553,7 +553,7 @@
     "force": {
       "publications": {
         "all-commits": {
-          "latest-run": "2026-12-17T07:53:52.477Z",
+          "latest-run": "2026-12-17T08:53:49.085Z",
           "builds": [
             {
               "date": "2025-03-19T14:29:20.871Z",
@@ -633,7 +633,7 @@
           ]
         },
         "latest": {
-          "latest-run": "2026-12-17T07:53:52.477Z",
+          "latest-run": "2026-12-17T08:53:49.085Z",
           "builds": [
             {
               "date": "2025-03-19T14:29:20.874Z",
@@ -726,7 +726,7 @@
     "odrl3proposal": {
       "publications": {
         "all-commits": {
-          "latest-run": "2026-12-17T07:53:56.914Z",
+          "latest-run": "2026-12-17T08:54:05.347Z",
           "builds": [
             {
               "date": "2025-05-13T11:07:04.789Z",
@@ -761,7 +761,7 @@
           ]
         },
         "latest": {
-          "latest-run": "2026-12-17T07:53:56.914Z",
+          "latest-run": "2026-12-17T08:54:05.347Z",
           "builds": [
             {
               "date": "2025-05-13T11:07:04.795Z",
@@ -800,7 +800,7 @@
     "policy-instantiation": {
       "publications": {
         "all-commits": {
-          "latest-run": "2026-12-17T07:53:57.592Z",
+          "latest-run": "2026-12-17T08:54:06.010Z",
           "builds": [
             {
               "date": "2025-05-13T11:07:05.764Z",
@@ -820,7 +820,7 @@
           ]
         },
         "latest": {
-          "latest-run": "2026-12-17T07:53:57.592Z",
+          "latest-run": "2026-12-17T08:54:06.010Z",
           "builds": [
             {
               "date": "2025-05-13T11:07:05.771Z",
@@ -847,7 +847,7 @@
     "sotw": {
       "publications": {
         "all-commits": {
-          "latest-run": "2026-12-17T07:53:58.250Z",
+          "latest-run": "2026-12-17T08:54:06.675Z",
           "builds": [
             {
               "date": "2025-05-13T11:07:06.895Z",
@@ -954,7 +954,7 @@
           ]
         },
         "latest": {
-          "latest-run": "2026-12-17T07:53:58.250Z",
+          "latest-run": "2026-12-17T08:54:06.675Z",
           "builds": [
             {
               "date": "2025-05-13T11:07:06.903Z",
@@ -1047,7 +1047,7 @@
     "hedge": {
       "publications": {
         "all-commits": {
-          "latest-run": "2026-12-17T07:53:55.116Z",
+          "latest-run": "2026-12-17T08:54:03.632Z",
           "builds": [
             {
               "date": "2025-06-24T08:24:56.495Z",
@@ -1181,7 +1181,7 @@
           ]
         },
         "latest": {
-          "latest-run": "2026-12-17T07:53:55.116Z",
+          "latest-run": "2026-12-17T08:54:03.632Z",
           "builds": [
             {
               "date": "2025-06-24T08:24:56.500Z",
@@ -1280,7 +1280,7 @@
           ]
         },
         "latest": {
-          "latest-run": "2026-12-17T07:53:52.157Z",
+          "latest-run": "2026-12-17T08:53:48.793Z",
           "builds": [
             {
               "date": "2025-06-25T15:27:36.687Z",
@@ -1315,7 +1315,7 @@
           ]
         },
         "all-commits-main": {
-          "latest-run": "2026-12-17T07:53:52.157Z",
+          "latest-run": "2026-12-17T08:53:48.793Z",
           "builds": [
             {
               "date": "2025-07-09T15:39:26.310Z",
@@ -1341,7 +1341,7 @@
     "time-fn": {
       "publications": {
         "all-commits": {
-          "latest-run": "2026-12-17T07:53:58.854Z",
+          "latest-run": "2026-12-17T08:54:07.278Z",
           "builds": [
             {
               "date": "2025-07-01T09:39:09.020Z",
@@ -1377,7 +1377,7 @@
           ]
         },
         "latest": {
-          "latest-run": "2026-12-17T07:53:58.854Z",
+          "latest-run": "2026-12-17T08:54:07.278Z",
           "builds": [
             {
               "date": "2025-07-01T09:39:09.023Z",
@@ -1422,7 +1422,7 @@
     "trustenvelope": {
       "publications": {
         "all-commits": {
-          "latest-run": "2026-12-17T07:53:59.193Z",
+          "latest-run": "2026-12-17T08:54:07.641Z",
           "builds": [
             {
               "date": "2025-08-06T05:51:40.120Z",
@@ -1511,7 +1511,7 @@
           ]
         },
         "latest": {
-          "latest-run": "2026-12-17T07:53:59.193Z",
+          "latest-run": "2026-12-17T08:54:07.641Z",
           "builds": [
             {
               "date": "2025-08-06T05:51:40.132Z",
@@ -1598,7 +1598,7 @@
     "SA4DS": {
       "publications": {
         "all-commits": {
-          "latest-run": "2026-12-17T07:53:57.922Z",
+          "latest-run": "2026-12-17T08:54:06.335Z",
           "builds": [
             {
               "date": "2025-10-30T13:04:34.103Z",
@@ -1615,7 +1615,7 @@
           ]
         },
         "latest": {
-          "latest-run": "2026-12-17T07:53:57.922Z",
+          "latest-run": "2026-12-17T08:54:06.335Z",
           "builds": [
             {
               "date": "2025-11-24T17:28:19.354Z",
@@ -1636,7 +1636,7 @@
     "sparql-1-1-incremental-protocol": {
       "publications": {
         "all-commits": {
-          "latest-run": "2026-12-17T07:53:58.572Z",
+          "latest-run": "2026-12-17T08:54:06.994Z",
           "builds": [
             {
               "date": "2025-10-30T13:04:35.064Z",
@@ -1683,7 +1683,7 @@
           ]
         },
         "latest": {
-          "latest-run": "2026-12-17T07:53:58.573Z",
+          "latest-run": "2026-12-17T08:54:06.994Z",
           "builds": [
             {
               "date": "2025-11-24T17:28:19.840Z",
@@ -1716,7 +1716,7 @@
     "aggregator-protocol": {
       "publications": {
         "all-commits": {
-          "latest-run": "2026-12-17T07:53:51.189Z",
+          "latest-run": "2026-12-17T08:53:47.814Z",
           "builds": [
             {
               "date": "2025-11-24T17:28:17.074Z",
@@ -1883,7 +1883,7 @@
           ]
         },
         "latest": {
-          "latest-run": "2026-12-17T07:53:51.190Z",
+          "latest-run": "2026-12-17T08:53:47.815Z",
           "builds": [
             {
               "date": "2025-11-24T17:28:17.078Z",
@@ -2018,7 +2018,7 @@
     "PolicyCAT": {
       "publications": {
         "all-commits": {
-          "latest-run": "2026-12-17T07:53:57.265Z",
+          "latest-run": "2026-12-17T08:54:05.672Z",
           "builds": [
             {
               "date": "2026-01-05T15:17:30.482Z",
@@ -2041,7 +2041,7 @@
           ]
         },
         "latest": {
-          "latest-run": "2026-12-17T07:53:57.265Z",
+          "latest-run": "2026-12-17T08:54:05.672Z",
           "builds": [
             {
               "date": "2026-01-05T15:17:30.488Z",
@@ -2068,7 +2068,7 @@
     "mea": {
       "publications": {
         "all-commits": {
-          "latest-run": "2026-12-17T07:53:56.599Z",
+          "latest-run": "2026-12-17T08:54:04.959Z",
           "builds": [
             {
               "date": "2026-04-15T07:51:33.617Z",
@@ -2079,7 +2079,7 @@
           ]
         },
         "latest": {
-          "latest-run": "2026-12-17T07:53:56.599Z",
+          "latest-run": "2026-12-17T08:54:04.959Z",
           "builds": [
             {
               "date": "2026-04-15T07:51:33.621Z",
@@ -2094,7 +2094,7 @@
     "ldt-interoperability-blueprint": {
       "publications": {
         "all-commits": {
-          "latest-run": "2026-12-17T07:53:56.243Z",
+          "latest-run": "2026-12-17T08:54:04.625Z",
           "builds": [
             {
               "date": "2026-04-22T08:22:34.618Z",
@@ -2315,7 +2315,7 @@
           ]
         },
         "latest": {
-          "latest-run": "2026-12-17T07:53:56.243Z",
+          "latest-run": "2026-12-17T08:54:04.625Z",
           "builds": [
             {
               "date": "2026-04-22T08:22:34.620Z",
@@ -2462,7 +2462,7 @@
           ]
         },
         "v1.0.1": {
-          "latest-run": "2026-12-17T07:53:56.243Z",
+          "latest-run": "2026-12-17T08:54:04.625Z",
           "builds": [
             {
               "date": "2026-05-18T09:34:02.311Z",
@@ -2476,7 +2476,7 @@
     "janus-ql": {
       "publications": {
         "all-commits": {
-          "latest-run": "2026-12-17T07:53:55.418Z",
+          "latest-run": "2026-12-17T08:54:03.970Z",
           "builds": [
             {
               "date": "2026-06-30T15:33:34.387Z",
@@ -2583,7 +2583,7 @@
           ]
         },
         "latest": {
-          "latest-run": "2026-12-17T07:53:55.418Z",
+          "latest-run": "2026-12-17T08:54:03.970Z",
           "builds": [
             {
               "date": "2026-06-30T15:33:34.389Z",
@@ -2658,7 +2658,7 @@
     "gpm": {
       "publications": {
         "core-latest": {
-          "latest-run": "2026-12-17T07:53:54.770Z",
+          "latest-run": "2026-12-17T08:54:03.193Z",
           "builds": [
             {
               "date": "2026-12-07T08:06:46.224Z",
@@ -2671,11 +2671,17 @@
               "path": "GPM/core/latest",
               "source": "/builds/KNoWS/spec-platform/pipeline/tmp/storage-repo/dist/GPM/core/cd6bae08bb518f206fab96f4d042afaa86f02893",
               "status": "success"
+            },
+            {
+              "date": "2026-12-17T08:54:03.193Z",
+              "path": "GPM/core/latest",
+              "source": "/builds/KNoWS/spec-platform/pipeline/tmp/storage-repo/dist/GPM/core/ddb2ffeea64bf0a7bc5648560bd5f1599ae062ac",
+              "status": "success"
             }
           ]
         },
         "core-commits": {
-          "latest-run": "2026-12-17T07:53:52.781Z",
+          "latest-run": "2026-12-17T08:53:50.911Z",
           "builds": [
             {
               "date": "2026-12-07T08:06:38.215Z",
@@ -2688,11 +2694,17 @@
               "commit": "cd6bae08bb518f206fab96f4d042afaa86f02893",
               "path": "GPM/core/cd6bae08bb518f206fab96f4d042afaa86f02893",
               "status": "success"
+            },
+            {
+              "date": "2026-12-17T08:53:50.911Z",
+              "commit": "ddb2ffeea64bf0a7bc5648560bd5f1599ae062ac",
+              "path": "GPM/core/ddb2ffeea64bf0a7bc5648560bd5f1599ae062ac",
+              "status": "success"
             }
           ]
         },
         "oauth-latest": {
-          "latest-run": "2026-12-17T07:53:54.770Z",
+          "latest-run": "2026-12-17T08:54:03.198Z",
           "builds": [
             {
               "date": "2026-12-07T08:06:46.226Z",
@@ -2705,11 +2717,17 @@
               "path": "GPM/profiles/oauth/latest",
               "source": "/builds/KNoWS/spec-platform/pipeline/tmp/storage-repo/dist/GPM/profiles/oauth/cd6bae08bb518f206fab96f4d042afaa86f02893",
               "status": "success"
+            },
+            {
+              "date": "2026-12-17T08:54:03.198Z",
+              "path": "GPM/profiles/oauth/latest",
+              "source": "/builds/KNoWS/spec-platform/pipeline/tmp/storage-repo/dist/GPM/profiles/oauth/ddb2ffeea64bf0a7bc5648560bd5f1599ae062ac",
+              "status": "success"
             }
           ]
         },
         "oauth-commits": {
-          "latest-run": "2026-12-17T07:53:53.048Z",
+          "latest-run": "2026-12-17T08:53:52.635Z",
           "builds": [
             {
               "date": "2026-12-07T08:06:39.683Z",
@@ -2722,11 +2740,17 @@
               "commit": "cd6bae08bb518f206fab96f4d042afaa86f02893",
               "path": "GPM/profiles/oauth/cd6bae08bb518f206fab96f4d042afaa86f02893",
               "status": "success"
+            },
+            {
+              "date": "2026-12-17T08:53:52.635Z",
+              "commit": "ddb2ffeea64bf0a7bc5648560bd5f1599ae062ac",
+              "path": "GPM/profiles/oauth/ddb2ffeea64bf0a7bc5648560bd5f1599ae062ac",
+              "status": "success"
             }
           ]
         },
         "uma-latest": {
-          "latest-run": "2026-12-17T07:53:54.770Z",
+          "latest-run": "2026-12-17T08:54:03.203Z",
           "builds": [
             {
               "date": "2026-12-07T08:06:46.227Z",
@@ -2739,11 +2763,17 @@
               "path": "GPM/profiles/uma/latest",
               "source": "/builds/KNoWS/spec-platform/pipeline/tmp/storage-repo/dist/GPM/profiles/uma/cd6bae08bb518f206fab96f4d042afaa86f02893",
               "status": "success"
+            },
+            {
+              "date": "2026-12-17T08:54:03.203Z",
+              "path": "GPM/profiles/uma/latest",
+              "source": "/builds/KNoWS/spec-platform/pipeline/tmp/storage-repo/dist/GPM/profiles/uma/ddb2ffeea64bf0a7bc5648560bd5f1599ae062ac",
+              "status": "success"
             }
           ]
         },
         "uma-commits": {
-          "latest-run": "2026-12-17T07:53:53.364Z",
+          "latest-run": "2026-12-17T08:53:54.273Z",
           "builds": [
             {
               "date": "2026-12-07T08:06:40.829Z",
@@ -2756,11 +2786,17 @@
               "commit": "cd6bae08bb518f206fab96f4d042afaa86f02893",
               "path": "GPM/profiles/uma/cd6bae08bb518f206fab96f4d042afaa86f02893",
               "status": "success"
+            },
+            {
+              "date": "2026-12-17T08:53:54.273Z",
+              "commit": "ddb2ffeea64bf0a7bc5648560bd5f1599ae062ac",
+              "path": "GPM/profiles/uma/ddb2ffeea64bf0a7bc5648560bd5f1599ae062ac",
+              "status": "success"
             }
           ]
         },
         "gnap-latest": {
-          "latest-run": "2026-12-17T07:53:54.770Z",
+          "latest-run": "2026-12-17T08:54:03.207Z",
           "builds": [
             {
               "date": "2026-12-07T08:06:46.229Z",
@@ -2773,11 +2809,17 @@
               "path": "GPM/profiles/gnap/latest",
               "source": "/builds/KNoWS/spec-platform/pipeline/tmp/storage-repo/dist/GPM/profiles/gnap/cd6bae08bb518f206fab96f4d042afaa86f02893",
               "status": "success"
+            },
+            {
+              "date": "2026-12-17T08:54:03.207Z",
+              "path": "GPM/profiles/gnap/latest",
+              "source": "/builds/KNoWS/spec-platform/pipeline/tmp/storage-repo/dist/GPM/profiles/gnap/ddb2ffeea64bf0a7bc5648560bd5f1599ae062ac",
+              "status": "success"
             }
           ]
         },
         "gnap-commits": {
-          "latest-run": "2026-12-17T07:53:53.645Z",
+          "latest-run": "2026-12-17T08:53:56.168Z",
           "builds": [
             {
               "date": "2026-12-07T08:06:41.877Z",
@@ -2790,11 +2832,17 @@
               "commit": "cd6bae08bb518f206fab96f4d042afaa86f02893",
               "path": "GPM/profiles/gnap/cd6bae08bb518f206fab96f4d042afaa86f02893",
               "status": "success"
+            },
+            {
+              "date": "2026-12-17T08:53:56.168Z",
+              "commit": "ddb2ffeea64bf0a7bc5648560bd5f1599ae062ac",
+              "path": "GPM/profiles/gnap/ddb2ffeea64bf0a7bc5648560bd5f1599ae062ac",
+              "status": "success"
             }
           ]
         },
         "odrl-latest": {
-          "latest-run": "2026-12-17T07:53:54.770Z",
+          "latest-run": "2026-12-17T08:54:03.212Z",
           "builds": [
             {
               "date": "2026-12-07T08:06:46.230Z",
@@ -2807,11 +2855,17 @@
               "path": "GPM/profiles/odrl/latest",
               "source": "/builds/KNoWS/spec-platform/pipeline/tmp/storage-repo/dist/GPM/profiles/odrl/cd6bae08bb518f206fab96f4d042afaa86f02893",
               "status": "success"
+            },
+            {
+              "date": "2026-12-17T08:54:03.212Z",
+              "path": "GPM/profiles/odrl/latest",
+              "source": "/builds/KNoWS/spec-platform/pipeline/tmp/storage-repo/dist/GPM/profiles/odrl/ddb2ffeea64bf0a7bc5648560bd5f1599ae062ac",
+              "status": "success"
             }
           ]
         },
         "odrl-commits": {
-          "latest-run": "2026-12-17T07:53:53.931Z",
+          "latest-run": "2026-12-17T08:53:57.904Z",
           "builds": [
             {
               "date": "2026-12-07T08:06:42.888Z",
@@ -2824,11 +2878,17 @@
               "commit": "cd6bae08bb518f206fab96f4d042afaa86f02893",
               "path": "GPM/profiles/odrl/cd6bae08bb518f206fab96f4d042afaa86f02893",
               "status": "success"
+            },
+            {
+              "date": "2026-12-17T08:53:57.904Z",
+              "commit": "ddb2ffeea64bf0a7bc5648560bd5f1599ae062ac",
+              "path": "GPM/profiles/odrl/ddb2ffeea64bf0a7bc5648560bd5f1599ae062ac",
+              "status": "success"
             }
           ]
         },
         "dataspaces-latest": {
-          "latest-run": "2026-12-17T07:53:54.770Z",
+          "latest-run": "2026-12-17T08:54:03.217Z",
           "builds": [
             {
               "date": "2026-12-07T08:06:46.232Z",
@@ -2841,11 +2901,17 @@
               "path": "GPM/profiles/dataspaces/latest",
               "source": "/builds/KNoWS/spec-platform/pipeline/tmp/storage-repo/dist/GPM/profiles/dataspaces/cd6bae08bb518f206fab96f4d042afaa86f02893",
               "status": "success"
+            },
+            {
+              "date": "2026-12-17T08:54:03.217Z",
+              "path": "GPM/profiles/dataspaces/latest",
+              "source": "/builds/KNoWS/spec-platform/pipeline/tmp/storage-repo/dist/GPM/profiles/dataspaces/ddb2ffeea64bf0a7bc5648560bd5f1599ae062ac",
+              "status": "success"
             }
           ]
         },
         "dataspaces-commits": {
-          "latest-run": "2026-12-17T07:53:54.206Z",
+          "latest-run": "2026-12-17T08:53:59.858Z",
           "builds": [
             {
               "date": "2026-12-07T08:06:43.919Z",
@@ -2858,11 +2924,17 @@
               "commit": "cd6bae08bb518f206fab96f4d042afaa86f02893",
               "path": "GPM/profiles/dataspaces/cd6bae08bb518f206fab96f4d042afaa86f02893",
               "status": "success"
+            },
+            {
+              "date": "2026-12-17T08:53:59.858Z",
+              "commit": "ddb2ffeea64bf0a7bc5648560bd5f1599ae062ac",
+              "path": "GPM/profiles/dataspaces/ddb2ffeea64bf0a7bc5648560bd5f1599ae062ac",
+              "status": "success"
             }
           ]
         },
         "oidc-latest": {
-          "latest-run": "2026-12-17T07:53:54.770Z",
+          "latest-run": "2026-12-17T08:54:03.222Z",
           "builds": [
             {
               "date": "2026-12-07T08:06:46.233Z",
@@ -2875,11 +2947,17 @@
               "path": "GPM/profiles/oidc/latest",
               "source": "/builds/KNoWS/spec-platform/pipeline/tmp/storage-repo/dist/GPM/profiles/oidc/cd6bae08bb518f206fab96f4d042afaa86f02893",
               "status": "success"
+            },
+            {
+              "date": "2026-12-17T08:54:03.222Z",
+              "path": "GPM/profiles/oidc/latest",
+              "source": "/builds/KNoWS/spec-platform/pipeline/tmp/storage-repo/dist/GPM/profiles/oidc/ddb2ffeea64bf0a7bc5648560bd5f1599ae062ac",
+              "status": "success"
             }
           ]
         },
         "oidc-commits": {
-          "latest-run": "2026-12-17T07:53:54.499Z",
+          "latest-run": "2026-12-17T08:54:01.527Z",
           "builds": [
             {
               "date": "2026-12-07T08:06:45.130Z",
@@ -2892,11 +2970,17 @@
               "commit": "cd6bae08bb518f206fab96f4d042afaa86f02893",
               "path": "GPM/profiles/oidc/cd6bae08bb518f206fab96f4d042afaa86f02893",
               "status": "success"
+            },
+            {
+              "date": "2026-12-17T08:54:01.527Z",
+              "commit": "ddb2ffeea64bf0a7bc5648560bd5f1599ae062ac",
+              "path": "GPM/profiles/oidc/ddb2ffeea64bf0a7bc5648560bd5f1599ae062ac",
+              "status": "success"
             }
           ]
         },
         "openid-latest": {
-          "latest-run": "2026-12-17T07:53:54.770Z",
+          "latest-run": "2026-12-17T08:54:03.264Z",
           "builds": [
             {
               "date": "2026-12-07T08:06:46.235Z",
@@ -2909,11 +2993,17 @@
               "path": "GPM/profiles/openid/latest",
               "source": "/builds/KNoWS/spec-platform/pipeline/tmp/storage-repo/dist/GPM/profiles/openid/cd6bae08bb518f206fab96f4d042afaa86f02893",
               "status": "success"
+            },
+            {
+              "date": "2026-12-17T08:54:03.264Z",
+              "path": "GPM/profiles/openid/latest",
+              "source": "/builds/KNoWS/spec-platform/pipeline/tmp/storage-repo/dist/GPM/profiles/openid/ddb2ffeea64bf0a7bc5648560bd5f1599ae062ac",
+              "status": "success"
             }
           ]
         },
         "openid-commits": {
-          "latest-run": "2026-12-17T07:53:54.770Z",
+          "latest-run": "2026-12-17T08:54:03.157Z",
           "builds": [
             {
               "date": "2026-12-07T08:06:46.212Z",
@@ -2926,6 +3016,12 @@
               "commit": "cd6bae08bb518f206fab96f4d042afaa86f02893",
               "path": "GPM/profiles/openid/cd6bae08bb518f206fab96f4d042afaa86f02893",
               "status": "success"
+            },
+            {
+              "date": "2026-12-17T08:54:03.157Z",
+              "commit": "ddb2ffeea64bf0a7bc5648560bd5f1599ae062ac",
+              "path": "GPM/profiles/openid/ddb2ffeea64bf0a7bc5648560bd5f1599ae062ac",
+              "status": "success"
             }
           ]
         }
@@ -2933,7 +3029,7 @@
     }
   },
   "orchestrator": {
-    "latest-run": "2026-12-17T07:53:59.193Z",
+    "latest-run": "2026-12-17T08:54:07.641Z",
     "version": "1.1.4"
   }
 }
