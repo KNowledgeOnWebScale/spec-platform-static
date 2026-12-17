@@ -311,13 +311,11 @@ The output:
   - **MUST** be an `fno:Output`.
   - **MUST** have `aggr:Service` as its `fno:type`.
   - **MUST** use `fno:predicate` to specify the output predicate.
-  - **MAY** use `dct:conformsTo` to further describe the kind of service produced by the deployment function. This
-    specification does not prescribe the referenced description or profile.
+  - **MAY** use `dct:conformsTo` to identify additional conformance requirements for the produced service.
 
-<div class="note">
-The use of `dct:conformsTo` to describe the profile of a Service is under active development and may be
-formalized in a separate specification in the future.
-</div>
+When the [[#profiles]] advanced feature is supported, an Aggregator Service
+Profile is one possible `dct:conformsTo` target for a deployment function output
+or a running service.
 
 Additional FnO metadata **MAY** be linked to a deployment function, such as an `fno:Implementation` using an
 `fno:Mapping`, or the algorithm it implements using `fno:Algorithm` as specified by [[!FNO]].
@@ -353,8 +351,7 @@ Additional FnO metadata **MAY** be linked to a deployment function, such as an `
 <ServiceOutput>
   a               fno:Output ;
   fno:type        aggr:Service ;
-  fno:predicate   <service> ;
-  dct:conformsTo  <https://example.org/profiles/sparql-query-service> .
+  fno:predicate   <service> .
 ```
 </div>
 
@@ -401,7 +398,7 @@ Furthermore, the service:
   - **MUST** link using `aggr:deploymentFunction` to the `fno:Function` used to deploy it.
   - **MUST** link using `dcat:servesDataset` to one or more datasets described as `dcat:Dataset` resources.
   - **SHOULD** declare operational metadata such as status and creation time.
-  - **SHOULD** indicate it adheres to the aggregator protocol using `dct:conformsTo`.
+  - **SHOULD** use `dct:conformsTo` to identify specifications to which it conforms.
 
 Each corresponding dataset:
   - **MUST** be described as a `dcat:Dataset`.
@@ -440,11 +437,11 @@ or describe the service API using the Hydra Core Ontology ([[!Hydra]]).
     aggr:status "running" ;
     aggr:createdAt "2024-01-01T12:00:00Z"^^xsd:dateTime ;
     aggr:deploymentFunction server-deploy:QueryViewDeployment ;
-    dct:conformsTo <https://w3id.org/aggregator#> ;
     dcat:servesDataset <#dataset> .
 
 <#dataset>
     a dcat:Dataset ;
+    dct:accrualPeriodicity <http://purl.org/cld/freq/continuous> ;
     dcat:distribution <#distribution-xml> ,
      <#distribution-json> .
 
@@ -1276,264 +1273,6 @@ the RPT before serving the derived resource. The Aggregator **MAY** implement SA
 
 <img src="uml/656eb3fe0941d0f4093aa1d93aee777544a88c37.svg" alt="PlantUML Diagram" no-autosize>
 
-Advanced Features {#advanced-features}
----------------------------------------
-
-The features in this section extend the baseline flows above. They **MAY** be implemented by conforming Aggregator Services
-and their associated Authorization Servers.
-
-### Transformation Claims ### {#transformation-claims}
-
-When the UAS requires details about the intended data transformation before granting access, the Aggregator
-**MAY** include a transformation description as a claim token in the UMA grant request. The `claim_type` for a
-transformation description **MUST** be `https://w3id.org/aggregator#transformation-description`. The `claim_token_format`
-**MUST** identify the RDF serialization of the description as a URI (e.g., `http://www.w3.org/ns/formats/Turtle`). If the
-UAS requires this claim and the Aggregator has not provided one, the UAS **MUST** respond with a UMA `need_info` error and
-a `required_claims` entry as defined in [[!A4DS]]. If the transformation description or its associated catalog entry is
-dereferenceable by the UAS, the Aggregator **MAY** provide a URI reference rather than embedding the description inline.
-
-This extends the upstream access flow between steps 2 and 3:
-
-<img src="uml/0dd035104ee3f95427cdaaa1921b977ba6441e70.svg" alt="PlantUML Diagram" no-autosize>
-
-**2.1 UAS requests transformation claim**
-
-<div class="example">
-```json
-{
-  "error": "need_info",
-  "ticket": "tkt2-URS-xyz",
-  "required_claims": [
-    {
-      "claim_type": "https://w3id.org/aggregator#transformation-description",
-      "friendly_name": "Intended data transformation",
-      "claim_token_format": [
-        "http://www.w3.org/ns/formats/Turtle",
-        "http://www.w3.org/ns/formats/JSON-LD"
-      ],
-      "claim_description": "Describe the transformation that will be executed on the requested data (e.g. query, mapping, model, or workflow reference)."
-    }
-  ]
-}
-```
-</div>
-
-**2.2 Aggregator resubmits with transformation claim**
-
-<div class="example">
-```http
-POST /token HTTP/1.1
-Host: upstream.as.example.org
-Content-Type: application/json
-
-{
-    "grant_type": "urn:ietf:params:oauth:grant-type:uma-ticket",
-    "ticket": "tkt2-URS-xyz",
-    "claim_token": "<transformation_description>",
-    "claim_token_format": "http://www.w3.org/ns/formats/Turtle"
-}
-```
-</div>
-
-### Access Delegation via Derivation Resource Identifiers ### {#access-delegation}
-
-Access delegation allows upstream data owners to retain policy control over who **MAY** access derived resources after
-those resources have been transformed and republished by an Aggregator Service. It operates through a
-`derivation_resource_id` issued by the UAS that binds the upstream resource, the intended transformation, and the
-resulting derived resource. Clients wishing to access a derived resource **MUST** demonstrate to the AAS they have been 
-granted access to all of these `derivation_resource_id`'s by the UAS's.
-
-#### Upstream: Requesting Derivation Creation Access #### {#derivation-upstream}
-
-When the Aggregator intends to create a derived resource, it **MUST** include the scope
-`urn:knows:uma:scopes:derivation-creation` in the UMA token request to the UAS. If the URS is itself an Aggregator
-Service, the same scope **MUST** be included in that nested request as well.
-
-If the UAS grants access for derivation creation, it **MUST** include a `derivation_resource_id` and a
-`management_access_token` as top-level members in the token response alongside the standard OAuth 2.0 parameters. The
-`derivation_resource_id` is a stable identifier string that binds the upstream resource and transformation to the
-derived resource the Aggregator will create. If the Aggregator does not receive a `derivation_resource_id`, it **MUST**
-NOT use the upstream resource to create derived resources.
-
-If the Aggregator previously obtained a `derivation_resource_id` for the same upstream resource and
-transformation, it **SHOULD** include it as a hint in the token request. The UAS **SHOULD** reuse it if the hint is still
-valid and bound to the authenticated Aggregator and resource; otherwise it **SHOULD** ignore the hint and issue a new
-identifier.
-
-The `management_access_token` is an object with `access_token` and `token_type` fields that allows the Aggregator
-Service to manage the lifecycle of the `derivation_resource_id` at the UAS through the resource registration endpoint
-defined in [[!A4DS]]. Authorization Servers **MUST** only permit a `management_access_token` to be used for inspecting or
-modifying the `derivation_resource_id` resource linked to it, and **MUST** NOT permit it to create new resources. If the
-`management_access_token` is no longer valid, the Aggregator **MAY** obtain a new one by repeating the token request
-including the same `derivation_resource_id`.
-
-After obtaining the `derivation_resource_id`, the Aggregator **SHOULD** update the corresponding resource entry on the UAS
-to include at minimum the `resource_scopes` of the derived resource, and **SHOULD** also include its `name`,
-`description`, and `icon_uri`. This allows the UAS to validate scope requests from Clients and apply policies
-accordingly.
-
-The Aggregator **MUST** update the resource registration of the derived resource at the AAS to include a
-`derived_from` entry containing the `issuer` (the UAS) and `derivation_resource_id`. The AAS **MUST** expire any
-previously issued access tokens for that derived resource upon this update. The Aggregator **SHOULD** only begin
-serving the derived resource after this AAS registration update has succeeded.
-
-If access to the upstream resource is revoked for the Aggregator, the UAS **MUST** also revoke all associated
-`derivation_resource_id` identifiers and their related tokens. When a derived resource is no longer in use, the
-Aggregator **SHOULD** remove the `derived_from` entry at the AAS, **MAY** expire previous access tokens, and **SHOULD**
-delete the `derivation_resource_id` at the UAS using the `management_access_token`.
-
-This extends the upstream access flow after step 2:
-
-<img src="uml/8ea1e1a91d2c6d522574ce6eeee44e9817e2f87c.svg" alt="PlantUML Diagram" no-autosize>
-
-**2.1 UAS returns access token with derivation resource identifier**
-
-<div class="example">
-```json
-{
-    "access_token": "<upstream_access_token>",
-    "token_type": "Bearer",
-    "derivation_resource_id": "handle-id-1",
-    "management_access_token": {
-        "access_token": "<management_access_token>",
-        "token_type": "Bearer"
-    }
-}
-```
-</div>
-
-**3. Aggregator updates derivation_resource_id metadata on UAS**
-
-<div class="example">
-```http
-PUT /derivation-resources/handle-id-1 HTTP/1.1
-Host: upstream.as.example.org
-Authorization: Bearer <management_access_token>
-Content-Type: application/json
-
-{
-  "type": "https://agg.example.org/derivation-result",
-  "name": "Derived Resource 123",
-  "description": "<transformation_description>",
-  "icon_uri": "https://agg.example.org/icons/derived-resource-123.png",
-  "resource_scopes": [
-    "urn:knows:uma:scopes:read"
-  ]
-}
-```
-</div>
-
-**4. Aggregator updates resource registration at AAS with derived_from entry**
-
-<div class="example">
-```json
-{
-  "name": "Derived Resource 123",
-  "derived_from": [
-    {
-      "issuer": "https://upstream.as.example.org",
-      "derivation_resource_id": "handle-id-1"
-    }
-  ],
-  "resource_scopes": [
-    "urn:knows:uma:scopes:read"
-  ]
-}
-```
-</div>
-
-#### Client Access to Delegated Derived Resources #### {#derivation-client}
-
-When a derived resource has a `derived_from` entry in its AAS registration, the AAS **MUST** enforce that Clients
-demonstrate access to each listed `derivation_resource_id` before issuing an RPT.
-
-If the Client presents a ticket for such a resource without the required upstream claim tokens, the AAS **MUST** respond
-with a `need_info` error. The `required_claims` array **MUST** contain one entry per upstream dependency, each with:
-
-- `claim_type`: **MUST** equal `https://w3id.org/aggregator#derivation-access`.
-- `claim_token_format`: **MUST** equal `urn:ietf:params:oauth:token-type:access_token`.
-- `issuer`: The UAS from which the Client **MUST** obtain an upstream access token.
-- `derivation_resource_id`: The resource identifier the Client **MUST** request access to at the UAS.
-- `resource_scopes`: The scopes the Client **MUST** request on that resource.
-
-The Client **MUST** request an access token from each `issuer` listed in `required_claims`, using a UMA permissions
-request with `resource_id` set to `derivation_resource_id` and `resource_scopes` as specified. The Client **MUST** then
-present each obtained upstream access token as a claim token to the AAS with `claim_token_format`
-`urn:ietf:params:oauth:token-type:access_token`. The AAS **MUST** validate each presented upstream access token with its
-corresponding UAS before issuing an RPT. The Aggregator **SHOULD** verify that the `derivation_resource_id`
-associated with the derived resource remains valid at the UAS before serving it, using the `management_access_token`
-on the resource registration endpoint defined in [[!A4DS]].
-
-This extends the client access flow between steps 2 and 3:
-
-<img src="uml/2f3c16c769e44f835c65a24b53afe6f051111625.svg" alt="PlantUML Diagram" no-autosize>
-
-**2.1 AAS responds with need_info requesting upstream access token**
-
-<div class="example">
-```json
-{
-  "error": "need_info",
-  "ticket": "tkt-2",
-  "required_claims": [
-    {
-      "claim_type": "https://w3id.org/aggregator#derivation-access",
-      "claim_token_format": "urn:ietf:params:oauth:token-type:access_token",
-      "issuer": "https://upstream.as.example.org",
-      "derivation_resource_id": "handle-id-1",
-      "resource_scopes": [ "urn:knows:uma:scopes:read" ]
-    }
-  ]
-}
-```
-</div>
-
-**2.2 Client requests upstream access token from UAS**
-
-<div class="example">
-```json
-{
-  "grant_type": "urn:ietf:params:oauth:grant-type:uma-ticket",
-  "permissions": [
-    {
-      "resource_id": "handle-id-1",
-      "resource_scopes": [ "urn:knows:uma:scopes:read" ]
-    }
-  ],
-  "claim_token": "<IDP_client_token>",
-  "claim_token_format": "http://openid.net/specs/openid-connect-core-1_0.html#IDToken"
-}
-```
-</div>
-
-**2.3 UAS returns upstream access token**
-
-<div class="example">
-```json
-{
-  "access_token": "RPT-uas-xyz"
-}
-```
-</div>
-
-**2.4 Client resubmits with upstream access token as claim**
-
-<div class="example">
-```json
-{
-  "grant_type": "urn:ietf:params:oauth:grant-type:uma-ticket",
-  "ticket": "tkt-2",
-  "claim_token_format": "urn:ietf:params:oauth:token-type:access_token",
-  "claim_token": "RPT-uas-xyz"
-}
-```
-</div>
-
-**2.5 AAS validates upstream token and issues RPT**
-
-The AAS validates the upstream access token with the UAS. If all policy checks succeed, it issues an RPT. The Client
-then proceeds as in the baseline client access flow from step 3.
-
 
 
 Aggregator Metadata {#aggregator-metadata}
@@ -1788,6 +1527,485 @@ interpreted as the dataset.
 
 
 
+Advanced Features {#aggregator-advanced-features}
+=================================================
+
+Service Profiles {#profiles}
+----------------------------
+
+An Aggregator Service Profile describes the semantic interface of an
+Aggregator Service independently of the implementation that provides it. It
+identifies the functions that conforming services can perform and the operations
+supported by their endpoints.
+
+A running Aggregator Service that refers to a profile using `dct:conformsTo` is
+a conforming service for that profile.
+
+An Aggregator Service Profile:
+
+- **MUST** be identified by an HTTP(S) IRI.
+- **MUST** be described as an `aggr:ServiceProfile`.
+- **MAY** reference one or more functions using `aggr:performs`. Each
+    referenced resource **MUST** be an `fno:Function`.
+- **MAY** reference one or more function compositions using `aggr:composition`.
+- **MAY** reference one or more `aggr:Endpoint`s using `aggr:supportsEndpoint`.
+
+For every such `fno:Output`, a conforming service **MUST** serve at least one
+`dcat:Dataset` that identifies the output using `aggr:forOutput`. The service
+**MUST** link to the dataset using `dcat:servesDataset`.
+
+### Profile Endpoints and Operations ### {#profile-operations}
+
+An endpoint referenced by an Aggregator Service Profile using
+`aggr:supportsEndpoint` **MUST** have exactly one `aggr:path`. Its value
+**MUST** be a string beginning with `/` and identifies a path relative to the
+IRI of a conforming service. The URL of that endpoint is formed by removing any
+trailing `/` from the service IRI and appending the value of `aggr:path`. The
+endpoint **MUST** describe each operation it supports using
+`hydra:supportedOperation`. Each operation **MUST** be a `hydra:Operation` and
+**MAY** use:
+
+- `aggr:updates` to describe one or more function-parameter updates;
+- `aggr:executes` to reference one or more `fno:Function`s executed by the operation; and
+- `aggr:returns` to describe a function output returned by the operation.
+
+An operation **MUST NOT** have more than one `aggr:returns` value. 
+It **MAY** have more than one `aggr:updates` or `aggr:executes` value.
+
+Each `aggr:updates` value **MUST** be a blank node with exactly one
+`aggr:function` value and one or more `aggr:parameter` values. The function
+**MUST** be referenced by the profile using `aggr:performs`, and every parameter
+**MUST** be a member of that function's `fno:expects` list. Separate
+`aggr:updates` values **MUST** be used for different functions.
+
+An `aggr:returns` value **MUST** be a blank node with exactly one
+`aggr:function` value and exactly one `aggr:output` value. The function **MUST**
+be referenced by the profile using `aggr:performs`, and the output **MUST** be a
+member of that function's `fno:returns` list.
+
+When an operation uses these properties together, their processing order is:
+
+1. The operation updates every parameter identified by `aggr:parameter` in its
+    `aggr:updates` descriptions.
+2. The operation executes the functions identified by `aggr:executes`.
+3. The operation returns the `aggr:output` identified by its `aggr:returns`
+    description.
+
+Omitted steps have no effect on the ordering of the remaining steps. The three
+properties can therefore be used independently.
+
+If an endpoint operation has an `aggr:returns` value, a conforming service
+**MUST** serve at least one dataset that identifies its `aggr:output` using
+`aggr:forOutput`. Every such dataset **MUST** have at least one
+`dcat:distribution` whose `dcat:accessURL` or `dcat:downloadURL` is the URL
+formed from the conforming service IRI and that endpoint's `aggr:path`.
+
+### Function Compositions ### {#profile-compositions}
+
+A profile **MAY** use `aggr:composition` and the FnO Composition vocabulary
+[[!FNO]] to describe internal dataflow between its functions. Each value
+**MUST** be an `fnoc:Composition` consisting of one or more mappings linked
+using `fnoc:composedOf`.  The source output supplies the value of the target 
+parameter. A compositiondescribes dataflow only; it does not prescribe execution.
+
+<div class="note">
+This basic support for internal workflow and dataflow descriptions is expected
+to be revised and expanded in a future version.
+</div>
+
+### Using a Service Profile ### {#referring-to-service-profile}
+
+The output of a [[#data-model-deployment-function]] **MAY** use
+`dct:conformsTo` to refer to an Aggregator Service Profile. When it does, every
+Aggregator Service produced as that output **MUST** refer to the same profile
+using `dct:conformsTo`.
+
+A running Aggregator Service **MAY** refer to a profile using `dct:conformsTo`
+independently of how it was deployed. Every conforming service **MUST** meet
+this section's function-output, dataset, and endpoint requirements.
+
+### Publishing Profiles ### {#profile-catalog}
+
+An Aggregator Server or Aggregator Instance that supports Aggregator Service
+Profiles **MUST** publish a Profile Catalog.
+The catalog:
+
+- **MUST** be identified by an HTTP(S) IRI;
+- **MUST** be described as an `aggr:ProfileCatalog`;
+- **MUST** reference every supported profile in its scope using
+    `aggr:hasProfile`; and
+- **MUST** be retrievable using `GET` and **SHOULD** support HTTP content
+    negotiation for RDF representations such as JSON-LD and Turtle.
+
+An Aggregator Server **MUST** advertise its Profile Catalog in its
+[[#server-description]] using the `profile_catalog` member. The presence of
+this member declares profile support; its absence means that clients **MUST NOT**
+assume profile support.
+
+If a deployment function output refers to a profile using `dct:conformsTo`, the
+server-level Profile Catalog **MUST** reference that profile using
+`aggr:hasProfile`.
+
+A catalog may reference profiles hosted in separate RDF documents.
+
+<div class="example">
+```turtle
+@prefix aggr: <https://w3id.org/aggregator#> .
+
+<https://aggregator.example.org/profiles>
+  a aggr:ProfileCatalog ;
+  aggr:hasProfile <https://example.org/profiles/uppercase> .
+```
+</div>
+
+### Example ### {#service-profile-example}
+
+<div class="example">
+This profile describes a service that converts text to uppercase. A `POST` to
+`/run` supplies the text and runs the function. A `GET` to `/result` returns the
+converted text.
+
+```turtle
+@prefix aggr: <https://w3id.org/aggregator#> .
+@prefix fno: <https://w3id.org/function/ontology#> .
+@prefix hydra: <http://www.w3.org/ns/hydra/core#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix text: <https://example.org/profiles/uppercase#> .
+
+<https://example.org/profiles/uppercase>
+  a aggr:ServiceProfile ;
+  aggr:performs text:uppercase ;
+  aggr:supportsEndpoint
+    [ a aggr:Endpoint ;
+      aggr:path "/run" ;
+      hydra:supportedOperation [
+        a hydra:Operation ;
+        hydra:method "POST" ;
+        aggr:updates [
+          aggr:function text:uppercase ;
+          aggr:parameter text:input
+        ] ;
+        aggr:executes text:uppercase
+      ]
+    ],
+    [ a aggr:Endpoint ;
+      aggr:path "/result" ;
+      hydra:supportedOperation [
+        a hydra:Operation ;
+        hydra:method "GET" ;
+        aggr:returns [
+          aggr:function text:uppercase ;
+          aggr:output text:result
+        ]
+      ]
+    ] .
+
+text:uppercase
+  a fno:Function ;
+  fno:expects ( text:input ) ;
+  fno:returns ( text:result ) .
+
+text:input
+  a fno:Parameter ;
+  fno:predicate text:inputValue ;
+  fno:type xsd:string ;
+  fno:required true .
+
+text:result
+  a fno:Output ;
+  fno:predicate text:resultValue ;
+  fno:type xsd:string .
+```
+</div>
+
+<div class="example">
+The corresponding service links the function output to a dataset. The
+dataset's download URL matches the `/result` endpoint declared by the profile.
+
+```turtle
+@prefix aggr: <https://w3id.org/aggregator#> .
+@prefix dcat: <http://www.w3.org/ns/dcat#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix text: <https://example.org/profiles/uppercase#> .
+@prefix svc: <https://aggregator.example.org/agg1/services/uppercase#> .
+
+<https://aggregator.example.org/agg1/services/uppercase>
+  a aggr:Service, dcat:DataService ;
+  dct:conformsTo <https://example.org/profiles/uppercase> ;
+  dcat:servesDataset svc:result .
+
+svc:result
+  a dcat:Dataset ;
+  aggr:forOutput text:result ;
+  dcat:distribution [
+    a dcat:Distribution ;
+    dcat:downloadURL <https://aggregator.example.org/agg1/services/uppercase/result>
+  ] .
+```
+</div>
+
+Transformation Claims {#transformation-claims}
+----------------------------------------------
+
+The following feature extends the baseline flows discussed in [[#aggregator-security-model]]. 
+It **MAY** be implemented by conforming Aggregator Servers and their associated Authorization Servers.
+
+When the UAS requires details about the intended data transformation before granting access, the Aggregator
+**MAY** include a transformation description as a claim token in the UMA grant request. The `claim_type` for a
+transformation description **MUST** be `https://w3id.org/aggregator#transformation-description`. The `claim_token_format`
+**MUST** identify the RDF serialization of the description as a URI (e.g., `http://www.w3.org/ns/formats/Turtle`). If the
+UAS requires this claim and the Aggregator has not provided one, the UAS **MUST** respond with a UMA `need_info` error and
+a `required_claims` entry as defined in [[!A4DS]]. If the transformation description or its associated catalog entry is
+dereferenceable by the UAS, the Aggregator **MAY** provide a URI reference rather than embedding the description inline.
+
+This extends the upstream access flow between steps 2 and 3:
+
+<img src="uml/0dd035104ee3f95427cdaaa1921b977ba6441e70.svg" alt="PlantUML Diagram" no-autosize>
+
+**2.1 UAS requests transformation claim**
+
+<div class="example">
+```json
+{
+  "error": "need_info",
+  "ticket": "tkt2-URS-xyz",
+  "required_claims": [
+    {
+      "claim_type": "https://w3id.org/aggregator#transformation-description",
+      "friendly_name": "Intended data transformation",
+      "claim_token_format": [
+        "http://www.w3.org/ns/formats/Turtle",
+        "http://www.w3.org/ns/formats/JSON-LD"
+      ],
+      "claim_description": "Describe the transformation that will be executed on the requested data (e.g. query, mapping, model, or workflow reference)."
+    }
+  ]
+}
+```
+</div>
+
+**2.2 Aggregator resubmits with transformation claim**
+
+<div class="example">
+```http
+POST /token HTTP/1.1
+Host: upstream.as.example.org
+Content-Type: application/json
+
+{
+    "grant_type": "urn:ietf:params:oauth:grant-type:uma-ticket",
+    "ticket": "tkt2-URS-xyz",
+    "claim_token": "<transformation_description>",
+    "claim_token_format": "http://www.w3.org/ns/formats/Turtle"
+}
+```
+</div>
+
+Access Delegation via Derivation Resource Identifiers {#access-delegation}
+-------------------------------------------------------------------------
+
+The following feature extends the baseline flows discussed in [[#aggregator-security-model]]. 
+It **MAY** be implemented by conforming Aggregator Servers and their associated Authorization Servers.
+
+Access delegation allows upstream data owners to retain policy control over who **MAY** access derived resources after
+those resources have been transformed and republished by an Aggregator Service. It operates through a
+`derivation_resource_id` issued by the UAS that binds the upstream resource, the intended transformation, and the
+resulting derived resource. Clients wishing to access a derived resource **MUST** demonstrate to the AAS they have been 
+granted access to all of these `derivation_resource_id`'s by the UAS's.
+
+### Upstream: Requesting Derivation Creation Access ### {#derivation-upstream}
+
+When the Aggregator intends to create a derived resource, it **MUST** include the scope
+`urn:knows:uma:scopes:derivation-creation` in the UMA token request to the UAS. If the URS is itself an Aggregator
+Service, the same scope **MUST** be included in that nested request as well.
+
+If the UAS grants access for derivation creation, it **MUST** include a `derivation_resource_id` and a
+`management_access_token` as top-level members in the token response alongside the standard OAuth 2.0 parameters. The
+`derivation_resource_id` is a stable identifier string that binds the upstream resource and transformation to the
+derived resource the Aggregator will create. If the Aggregator does not receive a `derivation_resource_id`, it **MUST**
+NOT use the upstream resource to create derived resources.
+
+If the Aggregator previously obtained a `derivation_resource_id` for the same upstream resource and
+transformation, it **SHOULD** include it as a hint in the token request. The UAS **SHOULD** reuse it if the hint is still
+valid and bound to the authenticated Aggregator and resource; otherwise it **SHOULD** ignore the hint and issue a new
+identifier.
+
+The `management_access_token` is an object with `access_token` and `token_type` fields that allows the Aggregator
+Service to manage the lifecycle of the `derivation_resource_id` at the UAS through the resource registration endpoint
+defined in [[!A4DS]]. Authorization Servers **MUST** only permit a `management_access_token` to be used for inspecting or
+modifying the `derivation_resource_id` resource linked to it, and **MUST** NOT permit it to create new resources. If the
+`management_access_token` is no longer valid, the Aggregator **MAY** obtain a new one by repeating the token request
+including the same `derivation_resource_id`.
+
+After obtaining the `derivation_resource_id`, the Aggregator **SHOULD** update the corresponding resource entry on the UAS
+to include at minimum the `resource_scopes` of the derived resource, and **SHOULD** also include its `name`,
+`description`, and `icon_uri`. This allows the UAS to validate scope requests from Clients and apply policies
+accordingly.
+
+The Aggregator **MUST** update the resource registration of the derived resource at the AAS to include a
+`derived_from` entry containing the `issuer` (the UAS) and `derivation_resource_id`. The AAS **MUST** expire any
+previously issued access tokens for that derived resource upon this update. The Aggregator **SHOULD** only begin
+serving the derived resource after this AAS registration update has succeeded.
+
+If access to the upstream resource is revoked for the Aggregator, the UAS **MUST** also revoke all associated
+`derivation_resource_id` identifiers and their related tokens. When a derived resource is no longer in use, the
+Aggregator **SHOULD** remove the `derived_from` entry at the AAS, **MAY** expire previous access tokens, and **SHOULD**
+delete the `derivation_resource_id` at the UAS using the `management_access_token`.
+
+This extends the upstream access flow after step 2:
+
+<img src="uml/8ea1e1a91d2c6d522574ce6eeee44e9817e2f87c.svg" alt="PlantUML Diagram" no-autosize>
+
+**2.1 UAS returns access token with derivation resource identifier**
+
+<div class="example">
+```json
+{
+    "access_token": "<upstream_access_token>",
+    "token_type": "Bearer",
+    "derivation_resource_id": "handle-id-1",
+    "management_access_token": {
+        "access_token": "<management_access_token>",
+        "token_type": "Bearer"
+    }
+}
+```
+</div>
+
+**3. Aggregator updates derivation_resource_id metadata on UAS**
+
+<div class="example">
+```http
+PUT /derivation-resources/handle-id-1 HTTP/1.1
+Host: upstream.as.example.org
+Authorization: Bearer <management_access_token>
+Content-Type: application/json
+
+{
+  "type": "https://agg.example.org/derivation-result",
+  "name": "Derived Resource 123",
+  "description": "<transformation_description>",
+  "icon_uri": "https://agg.example.org/icons/derived-resource-123.png",
+  "resource_scopes": [
+    "urn:knows:uma:scopes:read"
+  ]
+}
+```
+</div>
+
+**4. Aggregator updates resource registration at AAS with derived_from entry**
+
+<div class="example">
+```json
+{
+  "name": "Derived Resource 123",
+  "derived_from": [
+    {
+      "issuer": "https://upstream.as.example.org",
+      "derivation_resource_id": "handle-id-1"
+    }
+  ],
+  "resource_scopes": [
+    "urn:knows:uma:scopes:read"
+  ]
+}
+```
+</div>
+
+### Client Access to Delegated Derived Resources ### {#derivation-client}
+
+When a derived resource has a `derived_from` entry in its AAS registration, the AAS **MUST** enforce that Clients
+demonstrate access to each listed `derivation_resource_id` before issuing an RPT.
+
+If the Client presents a ticket for such a resource without the required upstream claim tokens, the AAS **MUST** respond
+with a `need_info` error. The `required_claims` array **MUST** contain one entry per upstream dependency, each with:
+
+- `claim_type`: **MUST** equal `https://w3id.org/aggregator#derivation-access`.
+- `claim_token_format`: **MUST** equal `urn:ietf:params:oauth:token-type:access_token`.
+- `issuer`: The UAS from which the Client **MUST** obtain an upstream access token.
+- `derivation_resource_id`: The resource identifier the Client **MUST** request access to at the UAS.
+- `resource_scopes`: The scopes the Client **MUST** request on that resource.
+
+The Client **MUST** request an access token from each `issuer` listed in `required_claims`, using a UMA permissions
+request with `resource_id` set to `derivation_resource_id` and `resource_scopes` as specified. The Client **MUST** then
+present each obtained upstream access token as a claim token to the AAS with `claim_token_format`
+`urn:ietf:params:oauth:token-type:access_token`. The AAS **MUST** validate each presented upstream access token with its
+corresponding UAS before issuing an RPT. The Aggregator **SHOULD** verify that the `derivation_resource_id`
+associated with the derived resource remains valid at the UAS before serving it, using the `management_access_token`
+on the resource registration endpoint defined in [[!A4DS]].
+
+This extends the client access flow between steps 2 and 3:
+
+<img src="uml/2f3c16c769e44f835c65a24b53afe6f051111625.svg" alt="PlantUML Diagram" no-autosize>
+
+**2.1 AAS responds with need_info requesting upstream access token**
+
+<div class="example">
+```json
+{
+  "error": "need_info",
+  "ticket": "tkt-2",
+  "required_claims": [
+    {
+      "claim_type": "https://w3id.org/aggregator#derivation-access",
+      "claim_token_format": "urn:ietf:params:oauth:token-type:access_token",
+      "issuer": "https://upstream.as.example.org",
+      "derivation_resource_id": "handle-id-1",
+      "resource_scopes": [ "urn:knows:uma:scopes:read" ]
+    }
+  ]
+}
+```
+</div>
+
+**2.2 Client requests upstream access token from UAS**
+
+<div class="example">
+```json
+{
+  "grant_type": "urn:ietf:params:oauth:grant-type:uma-ticket",
+  "permissions": [
+    {
+      "resource_id": "handle-id-1",
+      "resource_scopes": [ "urn:knows:uma:scopes:read" ]
+    }
+  ],
+  "claim_token": "<IDP_client_token>",
+  "claim_token_format": "http://openid.net/specs/openid-connect-core-1_0.html#IDToken"
+}
+```
+</div>
+
+**2.3 UAS returns upstream access token**
+
+<div class="example">
+```json
+{
+  "access_token": "RPT-uas-xyz"
+}
+```
+</div>
+
+**2.4 Client resubmits with upstream access token as claim**
+
+<div class="example">
+```json
+{
+  "grant_type": "urn:ietf:params:oauth:grant-type:uma-ticket",
+  "ticket": "tkt-2",
+  "claim_token_format": "urn:ietf:params:oauth:token-type:access_token",
+  "claim_token": "RPT-uas-xyz"
+}
+```
+</div>
+
+**2.5 AAS validates upstream token and issues RPT**
+
+The AAS validates the upstream access token with the UAS. If all policy checks succeed, it issues an RPT. The Client
+then proceeds as in the baseline client access flow from step 3.
+
+
+
 Vocabulary {#vocabulary}
 ===================================
 
@@ -1813,6 +2031,16 @@ Management API (e.g., `/services/{service_id}`).
 **subClassOf:** [prov:SoftwareAgent](https://www.w3.org/TR/prov-o/#SoftwareAgent),
 [dcat:DataService](https://www.w3.org/TR/vocab-dcat-3/#DataService)
 
+### aggr:ServiceProfile ### {#ServiceProfile}
+Describes the semantic interface to which an `aggr:Service` can conform.
+
+**type:** [rdfs:Class](https://www.w3.org/TR/rdf-schema/#ch_class)
+
+### aggr:Endpoint ### {#Endpoint}
+Describes an endpoint supported by an Aggregator Service Profile.
+
+**type:** [rdfs:Class](https://www.w3.org/TR/rdf-schema/#ch_class)
+
 ### aggr:AggregatorServer ### {#AggregatorServer}
 Describes the Aggregator Server Description document that advertises discovery metadata.
 
@@ -1829,6 +2057,13 @@ Describes the service collection resource (e.g., `/services`).
 ### aggr:ServiceCatalog ### {#ServiceCatalog}
 Describes a service catalog resource that lists the deployment functions supported by an Aggregator Server
 (and optionally instance-specific deployment functions).
+
+**type:** [rdfs:Class](https://www.w3.org/TR/rdf-schema/#ch_class)<br>
+**subClassOf:** [schema:Collection](https://schema.org/Collection),
+[hydra:Collection](https://www.hydra-cg.com/spec/latest/core/#collections)
+
+### aggr:ProfileCatalog ### {#ProfileCatalog}
+Describes a catalog of Aggregator Service Profiles supported by an Aggregator Server or Aggregator Instance.
 
 **type:** [rdfs:Class](https://www.w3.org/TR/rdf-schema/#ch_class)<br>
 **subClassOf:** [schema:Collection](https://schema.org/Collection),
@@ -1924,6 +2159,97 @@ Links an `aggr:ServiceCatalog` to a supported `fno:Function` that deploys one or
 **type:** [rdf:Property](https://www.w3.org/TR/rdf-schema/#ch_property)<br>
 **domain:** [aggr:ServiceCatalog](https://w3id.org/aggregator#ServiceCatalog)<br>
 **range:** [fno:Function](https://w3id.org/function/spec/#Function)
+
+### aggr:profileCatalog ### {#profileCatalog}
+References the Profile Catalog of an `aggr:Aggregator` or `aggr:AggregatorServer`.
+
+**type:** [rdf:Property](https://www.w3.org/TR/rdf-schema/#ch_property)<br>
+**domain:** [aggr:Aggregator](https://w3id.org/aggregator#Aggregator), [aggr:AggregatorServer](https://w3id.org/aggregator#AggregatorServer)<br>
+**range:** [aggr:ProfileCatalog](https://w3id.org/aggregator#ProfileCatalog)
+
+### aggr:hasProfile ### {#hasProfile}
+Links an `aggr:ProfileCatalog` to an Aggregator Service Profile supported in the catalog's scope.
+
+**type:** [rdf:Property](https://www.w3.org/TR/rdf-schema/#ch_property)<br>
+**domain:** [aggr:ProfileCatalog](https://w3id.org/aggregator#ProfileCatalog)<br>
+**range:** [aggr:ServiceProfile](https://w3id.org/aggregator#ServiceProfile)
+
+### aggr:performs ### {#performs}
+Links an `aggr:ServiceProfile` to a function that conforming services can perform.
+
+**type:** [rdf:Property](https://www.w3.org/TR/rdf-schema/#ch_property)<br>
+**domain:** [aggr:ServiceProfile](https://w3id.org/aggregator#ServiceProfile)<br>
+**range:** [fno:Function](https://w3id.org/function/spec/#Function)
+
+### aggr:composition ### {#composition}
+Links an `aggr:ServiceProfile` to a composition describing dataflow between its
+functions.
+
+**type:** [rdf:Property](https://www.w3.org/TR/rdf-schema/#ch_property)<br>
+**domain:** [aggr:ServiceProfile](https://w3id.org/aggregator#ServiceProfile)<br>
+**range:** [fnoc:Composition](https://fno.io/spec/#Composition)
+
+### aggr:supportsEndpoint ### {#supportsEndpoint}
+Links an `aggr:ServiceProfile` to an endpoint supported by conforming services.
+
+**type:** [rdf:Property](https://www.w3.org/TR/rdf-schema/#ch_property)<br>
+**domain:** [aggr:ServiceProfile](https://w3id.org/aggregator#ServiceProfile)<br>
+**range:** [aggr:Endpoint](https://w3id.org/aggregator#Endpoint)
+
+### aggr:path ### {#path}
+Specifies the path of an endpoint relative to the IRI of a conforming service.
+Its value begins with `/` and is appended to the service IRI after removing any
+trailing `/` from that IRI.
+
+**type:** [rdf:Property](https://www.w3.org/TR/rdf-schema/#ch_property)<br>
+**domain:** [aggr:Endpoint](https://w3id.org/aggregator#Endpoint)<br>
+**range:** [xsd:string](https://www.w3.org/TR/xmlschema11-2/#string)
+
+### aggr:forOutput ### {#forOutput}
+Identifies the function output represented by a dataset served by a conforming service.
+
+**type:** [rdf:Property](https://www.w3.org/TR/rdf-schema/#ch_property)<br>
+**domain:** [dcat:Dataset](https://www.w3.org/TR/vocab-dcat-3/#Dataset)<br>
+**range:** [fno:Output](https://w3id.org/function/spec/#Output)
+
+### aggr:updates ### {#updates}
+Links an operation to a blank node that identifies one or more functions and
+the parameters whose values the operation updates for those functions.
+
+**type:** [rdf:Property](https://www.w3.org/TR/rdf-schema/#ch_property)<br>
+**domain:** [hydra:Operation](https://www.hydra-cg.com/spec/latest/core/#hydra:Operation)
+
+### aggr:function ### {#function}
+Identifies a function in an `aggr:updates` or `aggr:returns` description.
+
+**type:** [rdf:Property](https://www.w3.org/TR/rdf-schema/#ch_property)<br>
+**range:** [fno:Function](https://w3id.org/function/spec/#Function)
+
+### aggr:parameter ### {#parameter}
+Identifies a parameter in an `aggr:updates` description.
+
+**type:** [rdf:Property](https://www.w3.org/TR/rdf-schema/#ch_property)<br>
+**range:** [fno:Parameter](https://w3id.org/function/spec/#Parameter)
+
+### aggr:output ### {#output}
+Identifies the output in an `aggr:returns` description.
+
+**type:** [rdf:Property](https://www.w3.org/TR/rdf-schema/#ch_property)<br>
+**range:** [fno:Output](https://w3id.org/function/spec/#Output)
+
+### aggr:executes ### {#executes}
+Links an operation to the function it executes.
+
+**type:** [rdf:Property](https://www.w3.org/TR/rdf-schema/#ch_property)<br>
+**domain:** [hydra:Operation](https://www.hydra-cg.com/spec/latest/core/#hydra:Operation)<br>
+**range:** [fno:Function](https://w3id.org/function/spec/#Function)
+
+### aggr:returns ### {#returns}
+Links an operation to a blank node that identifies the function and output
+returned by the operation.
+
+**type:** [rdf:Property](https://www.w3.org/TR/rdf-schema/#ch_property)<br>
+**domain:** [hydra:Operation](https://www.hydra-cg.com/spec/latest/core/#hydra:Operation)
 
 ### aggr:hasAlgorithm ### {#hasAlgorithm}
 Links an `aggr:ServiceCatalog` to an algorithm it supports.

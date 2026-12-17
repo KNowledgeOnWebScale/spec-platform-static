@@ -1,0 +1,2400 @@
+<pre class="metadata">
+Title: Aggregator Specification
+Shortname: aggregator-spec
+Level: none
+Status: LD
+Editor: Maarten Vandenbrande, Ghent University - imec http://idlab.ugent.be/, maarten.vandenbrande@ugent.be
+Editor: Pol Nachtergaele, Ghent University - imec http://idlab.ugent.be/, pol.nachtergaele@ugent.be
+Editor: Els de Vleeschauwer, Ghent University - imec http://idlab.ugent.be/, els.devleeschauwer@ugent.be
+Editor: Ben De Meester, Ghent University - imec http://idlab.ugent.be/, ben.demeester@ugent.be
+Editor: Pieter Bonte, KU Leuven Campus Kulak, pieter.bonte@kuleuven.be
+Editor: Femke Ongenae, Ghent University - imec http://idlab.ugent.be/, femke.ongenae@ugent.be
+Abstract: The Aggregator Protocol defines an HTTP interface for discovering aggregator deployments,
+  registering aggregator instances, and managing services that execute data transformations. The protocol
+  leverages OIDC and User-Managed Access (UMA) for authentication and authorization, enabling secure access
+  to protected derived resources.
+Markup Shorthands: markdown yes, css no
+Local Boilerplate: logo yes
+Canonical URL: _ORCHESTRATOR_CURRENT_BUILD_FULL_LINK_
+Previous Version: _ORCHESTRATOR_PREVIOUS_BUILD_FULL_LINK_
+</pre>
+
+<pre class="anchors">
+spec: HTML; urlPrefix: https://html.spec.whatwg.org/multipage/#
+    type: dfn; text: server-sent events
+</pre>
+
+<pre class="biblio">
+{
+  "A4DS": {
+    "href": "https://spec.knows.idlab.ugent.be/A4DS/L1/latest/",
+    "title": "Authorization for Data Spaces (A4DS)"
+  },
+  "Client-ID": {
+    "href": "https://datatracker.ietf.org/doc/draft-parecki-oauth-client-id-metadata-document/",
+    "title": "OAuth Client ID Metadata Document",
+    "authors": [
+      "Aaron Parecki",
+      "Emelia Smith"
+    ],
+    "date": "10 January 2025",
+    "status": "Internet-Draft"
+  },
+  "FNO": {
+    "href": "https://w3id.org/function/spec/",
+    "title": "Function Ontology (FnO)"
+  },
+  "Hydra": {
+    "href": "https://www.hydra-cg.com/spec/latest/core/",
+    "title": "Hydra Core Vocabulary"
+  },
+  "OIDC-Core": {
+    "href": "https://openid.net/specs/openid-connect-core-1_0.html",
+    "title": "OpenID Connect Core 1.0"
+  },
+  "SA4DS": {
+    "href": "https://solid.github.io/service-authorization-for-data-spaces/",
+    "title": "Service Authorization for Data Spaces (SA4DS)"
+  },
+  "SEMVER": {
+    "href": "https://semver.org/",
+    "title": "Semantic Versioning 2.0.0"
+  },
+  "UMA": {
+    "href": "https://docs.kantarainitiative.org/uma/rec-uma-core.html",
+    "title": "User-Managed Access (UMA) 2.0"
+  },
+  "WEBID-PROFILE": {
+    "href": "https://solid.github.io/webid-profile/",
+    "title": "WebID Profile"
+  },
+  "Data-Catalog": {
+    "href": "https://www.w3.org/TR/vocab-dcat-3/",
+    "title": "Data Catalog Vocabulary"
+  },
+  "PROV-O": {
+    "href": "https://www.w3.org/TR/prov-o/",
+    "title": "The Provenance Ontology"
+  },
+  "Web-Linking": {
+    "href": "https://www.rfc-editor.org/rfc/rfc8288",
+    "title": "Web Linking"
+  }
+}
+</pre>
+
+<!-- Content -->
+
+Introduction {#introduction}
+====================
+
+This specification defines the Aggregator Protocol, an HTTP-based interface that lets a client create and manage Aggregator
+Instances and deploy Aggregator Services. Deployment interfaces are described using the Function Ontology (FnO) [[!FNO]];
+a service is deployed by referencing a deployment function and providing its input parameters. A deployed Service is a
+`dcat:DataService` that exposes datasets.
+
+Clients start from the Aggregator Server Description at the server base URL to discover the management endpoint, supported
+management flows, and the server's service catalog ([[#aggregator-server-metadata]]). Using the management
+endpoint, a client creates (or manages) an Aggregator Instance ([[#aggregator-management]]) and then follows the 
+instance's Aggregator Description to find the instance's service collection and service catalog
+([[#aggregator-description]] and [[#aggregator-service-management]]).
+
+Management operations are authenticated and authorized unless a specific management flow explicitly allows unauthenticated
+requests. This protocol integrates with OpenID Connect [[!OIDC-Core]] for identity and uses UMA-style authorization [[!UMA]] 
+for protected resources, scopes, and tickets as described in [[#aggregator-security-model]].
+
+Servers **MUST** support JSON (`application/json`) where specified and **MAY** additionally provide semantically annotated RDF 
+representations (e.g., JSON-LD or Turtle) via HTTP content negotiation. The Aggregator vocabulary ([[#vocabulary]]) provides 
+stable IRIs for classes and predicates used throughout the specification.
+
+
+
+Definitions {#definitions}
+===================================
+
+This section defines terminology used throughout this specification. Where applicable, terms are aligned with external 
+specifications such as WebID Profiles [[!WEBID-PROFILE]], OpenID Connect (OIDC) [[!OIDC-Core]], OAuth 2.0 [[RFC6749]], and 
+User-Managed Access (UMA) [[!UMA]].
+
+Core Roles and Components {#definitions-core}
+---------------------------------------------
+
+- **Client:** An application acting on behalf of an end-user to create Aggregator Instances and configure Aggregator 
+    Services.
+
+- **Aggregator Server:** The server deployment that exposes discovery metadata and a management API used to create 
+    and manage Aggregator Instances.
+
+- **Aggregator Instance** (or “Aggregator”): A user- or tenant-scoped logical instance created via the management endpoint. An instance exposes an Aggregator Description and an authenticated management API for configuring services.
+
+- **Aggregator Service** (or “Service”): A deployed `dcat:DataService` and `prov:SoftwareAgent` inside an Aggregator
+    Instance. It serves one or more datasets and links to the FnO deployment function used to create it (see
+    [[#aggregator-service-management]]).
+
+- **Service Catalog:** A catalog of FnO deployment functions supported by an Aggregator Server or Aggregator
+    Instance (see [[#server-level-service-catalog]] and [[#instance-level-service-catalog]]).
+
+Identity, Authorization, and Tokens {#definitions-security}
+----------------------------------------------------------
+
+- **User (End-user):** A person or agent that owns or controls resources and uses a Client to configure an Aggregator 
+    deployment.
+
+- **WebID:** An HTTP(S) IRI that identifies an agent and can be dereferenced to obtain a WebID Profile document mainly to 
+    discover the user's IdP (defined in [[!WEBID-PROFILE]]).
+
+- **Identity Provider (IdP):** An OpenID Connect Provider following the OIDC spec ([[!OIDC-Core]]) that authenticates a user 
+    based on it's userID and issues ID tokens used by this protocol during management and authorization workflows.
+
+- **Authorization Server (AS):** An OAuth 2.0 Authorization Server that supports UMA as defined in ([[!A4DS]]) and issues 
+    Requesting Party Tokens (RPTs) for protected resources.
+
+- **Resource Server (RS):** An HTTP server that hosts protected resources. In UMA terminology, a Resource Server protects 
+    resources and interacts with an Authorization Server to obtain UMA tickets and validate RPTs.
+
+- **UMA Ticket:** A value returned in a `WWW-Authenticate: UMA ...` challenge when a client requests a protected resource 
+    without sufficient authorization. The client presents the ticket to the Authorization Server to obtain an RPT.
+
+- **Requesting Party Token (RPT):** An OAuth 2.0 token issued by an Authorization Server under UMA that encodes 
+    permissions/scopes for a protected resource (see [[RFC6750]]).
+
+- **ID Token:** An OpenID Connect ID token representing the authenticated user (and, depending on the deployment, 
+    the client). The protocol uses ID tokens as claim tokens in UMA exchanges and during management flows as described in 
+    [[#aggregator-security-model]].
+
+- **Client ID Document:** A dereferenceable client metadata document that follows the OAuth Client ID Metadata 
+    Document specification [[!Client-ID]].
+
+Namespaces {#aggregator-server-namespaces}
+-----------------------------------------
+
+The following namespace prefixes are used throughout this specification and **SHOULD** appear in RDF serializations
+(e.g., Turtle, JSON-LD contexts):
+
+- `aggr:` → `https://w3id.org/aggregator#`
+- `dct:` → `http://purl.org/dc/terms/`
+- `fno:` → `https://w3id.org/function/ontology#`
+- `dcat:` → `http://www.w3.org/ns/dcat#`
+- `rdf:` → `http://www.w3.org/1999/02/22-rdf-syntax-ns#`
+- `rdfs:` → `http://www.w3.org/2000/01/rdf-schema#`
+- `xsd:` → `http://www.w3.org/2001/XMLSchema#`
+- `prov:` → `http://www.w3.org/ns/prov#`
+
+
+
+Architecture & Resource Model {#architecture-resource-model}
+===========================================================
+
+This section describes the high-level architecture of an Aggregator deployment and the resource model exposed by this 
+specification. It connects the terminology in [[#definitions]] to the endpoint definitions in later sections.
+
+Resource Types {#resource-types}
+-------------------------------
+
+This specification defines HTTP resources at three levels:
+
+- **Aggregator Server resources:** metadata and instance management (see [[#aggregator-server-metadata]] and 
+    [[#aggregator-management]]).
+- **Aggregator Instance resources:** instance metadata and service management (see [[#aggregator-metadata]] and
+    [[#aggregator-service-management]]).
+- **Aggregator Service resources:** a service collection and individual services managed under the instance (see
+    [[#service-discovery]] and the service resource).
+
+To facilitate discovery, all resources **MUST** expose a hierarchy of HTTP `Link` headers ([[!Web-Linking]]),
+referencing the base URL of each level they belong to:
+ 
+- **Aggregator Server resources MUST** reference the base URL of the Aggregator Server using `aggr:fromServer`.
+- **Aggregator Instance resources MUST** reference:
+    - the base URL of the Aggregator, using `aggr:fromAggregator`; and
+    - the base URL of the Aggregator Server, using `aggr:fromServer`.
+- **Aggregator Service resources MUST** reference:
+    - the base URL of the Aggregator Service, using `aggr:fromService`;
+    - the base URL of the Aggregator, using `aggr:fromAggregator`; and
+    - the base URL of the Aggregator Server, using `aggr:fromServer`.
+ 
+Each level therefore includes all `Link` relations required of the levels above it, in addition to its own.
+
+Addressing and URL Discovery {#base-urls-and-addressing}
+--------------------------------------------------------
+
+An implementation **MAY** use either of the following instance addressing patterns:
+
+- **Host-based instances:** `https://{instance-id}.aggregator.example/`
+- **Path-based instances:** `https://aggregator.example/{instance-id}/`
+
+Clients **SHOULD** treat URLs advertised by Aggregator Server and Aggregator Instance metadata as authoritative and **SHOULD NOT**
+construct resource URLs by string concatenation unless this specification explicitly fixes the path. Unless a path is
+explicitly fixed, the concrete URLs shown in this document serve as illustrative defaults; deployments **MAY** use different
+locations as long as the relevant metadata resources advertise the authoritative links.
+
+Security Boundaries {#security-boundaries}
+------------------------------------------
+
+All security requirements are defined in [[#aggregator-security-model]]. At a high level:
+
+- **Server-level discovery resources:** deployments **MAY** expose the server description (see [[#server-description]]) and
+    the server-level service catalog (see [[#server-level-service-catalog]]) without authentication, or **MAY**
+    protect them using an OpenID Connect (OIDC) ID Token. The Client ID Document (see [[#client-id-document]]) is
+    typically accessible without authentication.
+- **Management endpoint:** deployments **MAY** protect the management endpoint (see [[#aggregator-management]]) using OIDC.
+    Some management flows explicitly allow unauthenticated requests; in those cases, the endpoint **MAY** accept requests
+    without authentication as defined in [[#aggregator-management]].
+- **Instance-level resources:** the Aggregator Description (see [[#aggregator-metadata]]) and all resources under the
+    service management API (see [[#aggregator-service-management]]) are protected resources governed by the
+    authentication and authorization mechanisms defined in [[#aggregator-security-model]].
+
+The aggregator and its clients **SHOULD** use secure transport (HTTPS) for all communication, and **SHOULD** use DPoP wherever 
+possible to sender-constrain access tokens to the client. Aggregator endpoints intended for browser-based clients **MUST** 
+support CORS. Unless the client and Aggregator are tightly coupled and deployed under the same origin, the server **MUST** 
+answer `OPTIONS` preflight requests and include appropriate `Access-Control-Allow-*` headers for the methods and headers 
+used by this specification. Implementations **MAY** restrict allowed origins to trusted client origins.
+
+Example URL Layout (Non-normative) {#example-url-layout}
+-------------------------------------------------------
+
+This non-normative example illustrates one possible URL layout for the Aggregator Server, an Aggregator Instance, and a
+Service in a path-based deployment:
+
+- Server description: `https://aggregator.example/`
+- Aggregator Management: `https://aggregator.example/registration`
+- Client ID Document: `https://aggregator.example/client.jsonld`
+- Deployment catalog: `https://aggregator.example/deployments`
+- Instance description: `https://aggregator.example/agg1/`
+- Instance Deployment catalog: `https://aggregator.example/agg1/deployments`
+- Service collection: `https://aggregator.example/agg1/services`
+- Service description: `https://aggregator.example/agg1/services/service1/`
+- Service output: `https://aggregator.example/agg1/services/service1/output`
+
+
+
+Aggregator Data Model {#data-model}
+==============================================
+
+This section specifies the data model used to describe deployment functions, running Aggregator Services, and the
+datasets those services expose. By describing them as linked data, the model enables interoperable publication,
+discovery, and deployment of Aggregator Services.
+
+This specification publishes a predefined JSON-LD context at
+`https://w3id.org/aggregator/contexts/aggregator.jsonld` that maps the terms used throughout this data model
+(including the `aggr:` vocabulary defined in [[#vocabulary]] and the external vocabularies it reuses, such as [[!FNO]],
+[[!Data-Catalog]], and [[!PROV-O]]). JSON-LD representations of the resources defined in this section **MAY**
+reference this context using `@context`. Two additional contexts are published for the JSON documents that use
+specialized member names: `https://w3id.org/aggregator/contexts/aggregator-server-description.jsonld` for the
+[[#server-description]] and `https://w3id.org/aggregator/contexts/aggregator-description.jsonld` for the
+[[#aggregator-description]].
+
+Deployment Function {#data-model-deployment-function}
+-----------------------------------------------------
+
+A deployment function defines the interface for deploying an Aggregator Service using the Function Ontology [[!FNO]].
+It describes the information a client supplies in an `aggr:ServiceRequest`; it does not describe the functionality
+performed by the resulting service.
+
+Each deployment function:
+  - **MUST** be described as an `fno:Function`.
+  - **SHOULD** use `dct:description` to provide a human-readable description.
+  - **MAY** use `fno:name` to provide a short name, but clients **SHOULD NOT** rely on this property for unique
+    identification.
+  - **MAY** describe zero or more `fno:Parameter` resources using `fno:expects`.
+  - **MUST** describe exactly one `fno:Output` using `fno:returns`.
+
+Each parameter:
+  - **MUST** be an `fno:Parameter`.
+  - **MUST** use `fno:predicate` to specify the predicate used to provide its value in an `aggr:ServiceRequest`.
+  - **SHOULD** use `fno:type` to describe the parameter type.
+  - **MAY** use `dct:format` to describe the parameter format.
+  - **MAY** use `dct:conformsTo` to indicate that the parameter follows a specification or protocol.
+  - **MAY** use `fno:required` to indicate whether the parameter is required or optional. If this property is absent,
+    clients **MUST** assume the parameter is optional.
+
+The output:
+  - **MUST** be an `fno:Output`.
+  - **MUST** have `aggr:Service` as its `fno:type`.
+  - **MUST** use `fno:predicate` to specify the output predicate.
+  - **MAY** use `dct:conformsTo` to identify additional conformance requirements for the produced service.
+
+When the [[#profiles]] advanced feature is supported, an Aggregator Service
+Profile is one possible `dct:conformsTo` target for a deployment function output
+or a running service.
+
+Additional FnO metadata **MAY** be linked to a deployment function, such as an `fno:Implementation` using an
+`fno:Mapping`, or the algorithm it implements using `fno:Algorithm` as specified by [[!FNO]].
+
+<div class="example">
+```turtle
+@base <http://aggregator.example.org/service-catalog#> .
+@prefix aggr: <https://w3id.org/aggregator#> .
+@prefix fno: <https://w3id.org/function/ontology#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+
+<QueryViewDeployment>
+  a                   fno:Function ;
+  fno:name            "The SPARQL QueryView function"^^xsd:string ;
+  dct:description     "Deploys a service that exposes a materialized SPARQL query view"^^xsd:string ;
+  fno:expects         ( <QuerySource> <QueryString> ) ;
+  fno:returns         ( <ServiceOutput> ) .
+
+<QuerySource>
+  a                   fno:Parameter ;
+  fno:predicate       <source> ;
+  fno:type            xsd:anyURI ;
+  fno:required        "true"^^xsd:boolean .
+
+<QueryString>
+  a               fno:Parameter ;
+  fno:predicate   <query> ;
+  fno:type        xsd:string ;
+  dct:conformsTo  <https://www.w3.org/TR/2013/REC-sparql11-query-20130321/> ;
+  fno:required    "true"^^xsd:boolean .
+
+<ServiceOutput>
+  a               fno:Output ;
+  fno:type        aggr:Service ;
+  fno:predicate   <service> .
+```
+</div>
+
+Service Catalog {#data-model-service-catalog}
+---------------------------------------------------
+
+A Service Catalog references all deployment functions made available on an Aggregator Server.
+
+The Service Catalog:
+  - **MUST** be described as an `aggr:ServiceCatalog`.
+  - **MUST** reference all supported deployment functions using `aggr:hasDeploymentFunction`.
+  - **MAY** reference a supported algorithm using `aggr:hasAlgorithm`.
+  - **MAY** reference a supported mapping using `aggr:hasMapping`.
+  - **MUST** reference all resources not hosted by the Aggregator Server using `rdfs:seeAlso`.
+
+<div class="example">
+```turtle
+@base <http://aggregator.example.org/deployments#> .
+@prefix aggr: <https://w3id.org/aggregator#> .
+@prefix dcat: <http://www.w3.org/ns/dcat#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix fno: <https://w3id.org/function/ontology#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix foaf: <http://xmlns.com/foaf/0.1/>
+
+<> a aggr:ServiceCatalog ;
+    aggr:hasDeploymentFunction
+      <QueryViewDeployment> ,
+      <http://example.org/external/ExternalFunction> ;
+    rdfs:seeAlso <http://example.org/external/ExternalFunction> .
+```
+</div>
+
+Service {#data-model-service}
+-----------------------------
+
+A deployed aggregator service is the running resource created from a service request and **MUST** be modelled as:
+  - an `aggr:Service`
+  - a `dcat:DataService` ([[!Data-Catalog]])
+
+Furthermore, the service:
+  - **MUST** link using `aggr:deploymentFunction` to the `fno:Function` used to deploy it.
+  - **MUST** link using `dcat:servesDataset` to one or more datasets described as `dcat:Dataset` resources.
+  - **SHOULD** declare operational metadata such as status and creation time.
+  - **SHOULD** use `dct:conformsTo` to identify specifications to which it conforms.
+
+Each corresponding dataset:
+  - **MUST** be described as a `dcat:Dataset`.
+  - **MAY** reference one or more `dcat:Distribution` resources using `dcat:distribution`.
+
+A dataset that is exposed for consumption **MUST** reference at least one `dcat:Distribution`. A dataset that is not
+exposed for consumption is not required to have a distribution.
+
+The corresponding distribution **MUST** be described as a `dcat:Distribution`, where each distribution:
+  - **MUST** reference the corresponding output endpoint using `dcat:accessURL`.
+  - **MUST** reference the service via `dcat:accessService`.
+  - **SHOULD** declare zero or more output formats if relevant using:
+    - `dcat:mediaType` when the format corresponds to an IANA-registered media type.
+    - `dct:format` when the format is not an IANA-conformant media type.
+  - **SHOULD** declare conformity using `dct:conformsTo` if defined.
+
+This ensures that consumers can reliably discover and access the latest available aggregated results. Furthermore, Service 
+descriptions **MAY** be semantically enriched to provide more detailed information about their outputs and capabilities.
+For example, use  `dct:accrualPeriodicity` on the dataset to indicate the frequency of updates, 
+or describe the service API using the Hydra Core Ontology ([[!Hydra]]).
+
+<div class="example">
+```turtle
+@base <https://aggregator.example.org/agg1/services/sparql-query-view-service#> .
+@prefix server-deploy: <https://aggregator.example.org/deployments#> .
+@prefix aggr: <https://w3id.org/aggregator#> .
+@prefix dcat: <http://www.w3.org/ns/dcat#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<>
+    a aggr:Service ;
+    a dcat:DataService ;
+    a prov:SoftwareAgent ;
+    aggr:status "running" ;
+    aggr:createdAt "2024-01-01T12:00:00Z"^^xsd:dateTime ;
+    aggr:deploymentFunction server-deploy:QueryViewDeployment ;
+    dcat:servesDataset <#dataset> .
+
+<#dataset>
+    a dcat:Dataset ;
+    dct:accrualPeriodicity <http://purl.org/cld/freq/continuous> ;
+    dcat:distribution <#distribution-xml> ,
+     <#distribution-json> .
+
+<#distribution-xml>
+    a dcat:Distribution ;
+    dcat:mediaType <http://www.iana.org/assignments/media-types/application/sparql-results+xml> ;
+    dcat:accessURL <https://aggregator.example.org/agg1/services/sparql-query-view-service/output> ;
+    dcat:accessService <> .
+
+<#distribution-json>
+    a dcat:Distribution ;
+    dcat:mediaType <http://www.iana.org/assignments/media-types/application/sparql-results+json> ;
+    dcat:accessURL <https://aggregator.example.org/agg1/services/sparql-query-view-service/output> ;
+    dcat:accessService <> .
+```
+</div>
+
+Service Collection {#data-model-service-collection}
+---------------------------------------------------
+
+A Service Collection describes the set of services currently exposed by an Aggregator Instance.
+
+The Service Collection:
+  - **MUST** be described as an `aggr:ServiceCollection`.
+  - **MUST** reference each contained service using `aggr:hasService`.
+
+<div class="example">
+```turtle
+@base <http://aggregator.example.org/agg1/services> .
+@prefix aggr: <https://w3id.org/aggregator#> .
+
+<> a aggr:ServiceCollection ;
+  aggr:hasService
+    <http://aggregator.example.org/agg1/services/sparql-query-view-service> ,
+    <http://aggregator.example.org/agg1/services/rml-mapper-service> .
+```
+</div>
+
+Provenance Log {#data-model-provenance-log}
+-------------------------------------------
+
+An Aggregator Service **MAY** link to an `aggr:ProvenanceLog` using `aggr:provenanceLog`.
+A Provenance Log **MUST** be described as an `aggr:ProvenanceLog` and **MAY** reference
+`prov:Activity` resources using `aggr:hasActivity`. The `prov:Activity` **MUST** link back to the service that 
+it is associated with using `prov:wasAssociatedWith`.
+
+
+
+Aggregator Server Metadata {#aggregator-server-metadata}
+===============================================================
+
+This section describes the endpoints exposed by the Aggregator Server for discovery and metadata retrieval. Except 
+for the Aggregator Server Description at the server base URL, implementations **MUST** expose the remaining endpoints at 
+deployment-specific URLs; the server description document **MUST** include absolute URLs for each resource so that clients can 
+discover them.
+
+Aggregator Server Description {#server-description}
+---------------------------------------------------
+
+The Aggregator Server Description allows clients to discover the Aggregator Server’s endpoints and capabilities. This 
+document **MUST** be available at the server base URL (i.e., `{aggregator-server-url}/`), **MAY** be accessible without 
+authentication or **MAY** require an OpenID Connect (OIDC) ID Token depending on deployment policy, and **MUST** provide at least 
+the following information. Each JSON member is paired with an RDF predicate from [[#vocabulary]] so the document can also 
+be served as JSON-LD or other RDF formats using content negotiation based on [[RFC9110]]:
+
+In semantically annotated representations, the Aggregator Server Description **MUST** state that the described resource has RDF 
+type `aggr:AggregatorServer` ([[#AggregatorServer]]) (e.g., via `@type` in JSON-LD or `a aggr:AggregatorServer` 
+in Turtle). Clients **MAY** rely on this type statement when consuming semantic representations.
+
+: **management_endpoint** (REQUIRED):
+:: The value is a string containing the absolute URL of the Aggregator Management Endpoint ([[#aggregator-management-endpoint]]); 
+    in the RDF representations, this member maps to the predicate `aggr:managementEndpoint` 
+    ([[#managementEndpoint]]).
+: **supported_management_flows** (REQUIRED):
+:: The value is a JSON array of strings identifying the supported management flow tokens at `management_endpoint`; in 
+    the RDF representations, each entry maps to an `aggr:supportedManagementFlow` triple 
+    ([[#supportedManagementFlow]]) whose object is the corresponding flow class IRI.
+:: Each member **MUST** be one of the management flow tokens defined in [[#aggregator-management-endpoint]]:
+    - `"none"` (RDF class `aggr:NoAuthFlow` ([[#NoAuthFlow]]))
+    - `"provision"` (RDF class `aggr:ProvisionFlow` ([[#ProvisionFlow]]))
+    - `"authorization_code"` (RDF class `aggr:AuthorizationCodeFlow` ([[#AuthorizationCodeFlow]]))
+    - `"device_code"` (RDF class `aggr:DeviceCodeFlow` ([[#DeviceCodeFlow]]))
+: **supported_management_request_formats** (REQUIRED):
+:: The value is a JSON array of strings identifying the supported request formats for the
+    `management_endpoint`. Each entry **MUST** be a media type; in RDF representations, each entry maps to
+    an `aggr:managementRequestFormatSupported` triple ([[#managementRequestFormatSupported]]).
+    Servers **MUST** include either `application/json` or `application/x-www-form-urlencoded` or both.
+: **version** (REQUIRED):
+:: The value is a string containing the semantic version ([[!SEMVER]]) of the Aggregator specification that the server 
+    adheres to; in the RDF representations, this member maps to the predicate `aggr:specVersion` 
+    ([[#specVersion]]).
+: **client_identifier** (REQUIRED):
+:: The value is a string containing the absolute URL of the Client ID Document ([[#client-id-document]]); in 
+    the RDF representations, this member maps to the predicate `aggr:clientIdentifier` 
+    ([[#clientIdentifier]]).
+: **service_catalog** (REQUIRED):
+:: The value is a string containing the absolute URL of the server-level Service Catalog
+    ([[#server-level-service-catalog]]); in the RDF representations, this member maps to the predicate
+    `aggr:serviceCatalog` ([[#serviceCatalog]]).
+
+<div class="example">
+```json
+{
+  "@context": "https://w3id.org/aggregator/contexts/aggregator-server-description.jsonld",
+  "aggregator_server_base_url": "https://aggregator.example/",
+  "type": "AggregatorServer",
+  "management_endpoint": "https://aggregator.example/registration",
+  "supported_management_flows": [
+    "provision",
+    "authorization_code"
+  ],
+  "supported_management_request_formats": [
+    "application/json",
+    "application/x-www-form-urlencoded"
+  ],
+  "version": "1.0.0",
+  "client_identifier": "https://aggregator.example/client.jsonld",
+  "service_catalog": "https://aggregator.example/service-catalog"
+}
+```
+</div>
+
+
+Client ID Document {#client-id-document}
+--------------------------------------------------------
+
+Endpoint that exposes the Client ID Document of the aggregator used for authorization. Servers **MAY** host this document at any 
+URL; the `client_identifier` property in the Aggregator Server Description **MUST** contain the authoritative absolute URL. The 
+Client ID Document **MUST** conform to the OAuth Client ID Metadata Document specification [[!Client-ID]]. In the case for the 
+aggregator, the `redirect_uris` property is **OPTIONAL** instead of **REQUIRED**, as multiple clients **MAY** create an Aggregator on 
+the same Aggregator Server (depending on the implementation). Adding this property allows an Aggregator Server 
+implementation to restrict which clients may create aggregators on the server.
+
+Server-level Service Catalog {#server-level-service-catalog}
+------------------------------------------------------------------
+
+The Service Catalog is an RDF document whose base resource, identified by the document's
+own retrieval URL, **MUST** be described as an `aggr:ServiceCatalog` ([[#data-model-service-catalog]]).
+Resources referenced by the Service Catalog **MAY** either be included directly in the RDF document or
+hosted by the Aggregator Server in separate documents.
+ 
+Aggregator servers **MUST** publish this catalog, at any deployment-specific URL of their choosing using the `GET` method. 
+The URL **MUST** be advertised in the [[#server-description]] via the `service_catalog` field.
+The catalog **SHOULD** support HTTP content negotiation, allowing clients to request different RDF serializations 
+(e.g., Turtle, JSON-LD).
+
+
+
+Aggregator Management {#aggregator-management}
+==================================================================
+This section describes how Aggregator Instances are managed at the Aggregator Server level. Deployments define their own 
+authorization policy for these endpoints, but they **MUST** require authenticated requests so the Aggregator provider can 
+authorize a user to manage their aggregators. The tokens used in these requests (`IDP_client_token`) prove the identity of 
+the user and the client (Client ID Document) used to access the Aggregator Server. Deployments **MAY** expose the same 
+functionality at different paths, provided that the Aggregator Server Description advertises the authoritative URLs.
+
+Aggregator Management Endpoint {#aggregator-management-endpoint}
+--------------------------------------------------------
+This section specifies the behavior of the `management_endpoint` advertised by the Aggregator Server Description 
+([[#server-description]]). The endpoint supports creating Aggregator Instances, replacing the stored token set for an 
+existing instance, and deleting an instance. If the `management_flow` isn't `none` the endpoint **SHOULD** reject 
+unauthenticated requests with `401 Unauthorized`.
+
+For error conditions, the server **MUST** respond with:
+- `400 Bad Request` for a malformed request body or missing/invalid request members for the selected `management_flow`.
+- `401 Unauthorized` when the request is missing authentication or when the `IDP_client_token` is invalid.
+- `403 Forbidden` when the authenticated user is not allowed to manage the requested Aggregator Instance.
+- `404 Not Found` when `aggregator` is provided but does not identify an existing Aggregator Instance. A `403 Forbidden`
+    **MAY** also be returned in this case.
+- `415 Unsupported Media Type` when the request format is not listed in `supported_management_request_formats`.
+
+### `POST` ### {#aggregator-management-endpoint-post}
+
+Creates an Aggregator Instance or replaces the stored token set for an existing instance.
+The request body **MUST** use a content type listed in `supported_management_request_formats`. When using `application/json`, 
+the body **MUST** be a JSON object. When using `application/x-www-form-urlencoded`, the body parameters **MUST** be encoded as 
+form fields with the same member names. The request body **MUST** include the following members:
+
+- **management_flow** (**REQUIRED**):
+    The value is a string token; it **MUST** be one of the `supported_management_flows` advertised in the Aggregator 
+    Server Description ([[#server-description]]). The following string tokens are defined, each corresponding to an RDF 
+    class in the Aggregator vocabulary ([[#vocabulary]]) for semantically annotated representations:
+    - `"none"` ↔ `aggr:NoAuthFlow` ([[#NoAuthFlow]])
+    - `"provision"` ↔ `aggr:ProvisionFlow` ([[#ProvisionFlow]])
+    - `"authorization_code"` ↔ `aggr:AuthorizationCodeFlow` ([[#AuthorizationCodeFlow]])
+    - `"device_code"` ↔ `aggr:DeviceCodeFlow` ([[#DeviceCodeFlow]])
+- **aggregator** (string, **OPTIONAL**): When present, the request targets an existing Aggregator Instance and the server 
+    **MUST** replace its stored access token and refresh token with a new set obtained from the Identity Provider (IdP). 
+    This is not a refresh-token grant; it is a full re-authentication to obtain a fresh access token and refresh token.
+- **authorization_server** (string, **OPTIONAL**): The URL of the UMA Authorization Server that governs access to
+    resources exposed by the Aggregator.
+
+Depending on `management_flow`, additional members are defined:
+
+- **management_flow: "none"**
+    - No additional members are required.
+
+    In this flow the Aggregator Instance has no identity and all requests to upstream resource servers will be 
+    unauthenticated. In this flow the management POST request MIGHT not require authentication, depending on the
+    deployment’s policy.
+
+- **management_flow: "provision"**
+    - No additional members are required.
+
+    In this flow the Aggregator server **MUST** provision an new identity for the Aggregator Instance that is
+    registered at an Identity Provider (IdP).
+
+- **management_flow: "authorization_code"**
+    The `authorization_code` flow uses two `POST` messages to the `management_endpoint`. It is based on the OAuth 
+    2.0 Authorization Code grant [[RFC6749]] (https://datatracker.ietf.org/doc/html/rfc6749). The **Start Request** 
+    bootstraps PKCE [[RFC7636]], the request body **MUST** include:
+        - **management_flow** (string, **REQUIRED**): `"authorization_code"`.
+
+    The server **MUST** respond with `201 Created` and a JSON object containing:
+        - **aggregator_client_id** (string, **REQUIRED**): The Client ID Document of the aggregator.
+        - **code_challenge** (string, **REQUIRED**)
+        - **code_challenge_method** (string, **REQUIRED**)
+        - **state** (string, **REQUIRED**)
+
+    The server **MAY** also include IdP discovery hints (for example `issuer` or `authorization_endpoint`) if
+    the client cannot determine them through other means.
+
+    The **Finish Request** redeems the authorization code, the request body **MUST** include:
+        - **management_flow** (string, **REQUIRED**): `"authorization_code"`.
+        - **code** (string, **REQUIRED**): The authorization code issued by the IdP.
+        - **redirect_uri** (string, **REQUIRED**): The redirect URI used in the authorization request.
+        - **state** (string, **REQUIRED**): The `state` returned by the start request.
+
+    The finish request reuses the stored `authorization_server` from the start request and the client **SHOULD NOT** 
+    include it again. This flow uses two Client ID Documents: the Aggregator Client ID Document and
+    the application Client ID Document identified by the client_id URI in the `aud` claim. If the Aggregator Client ID 
+    Document ([[#client-id-document]]) doesn't have
+    `redirect_uris` registered, the Aggregator Server **MUST** verify that `redirect_uri` in the request matches one of 
+    the redirect URIs registered in the Client ID Document of the client application. The client application's
+    Client ID Document **MUST** be the client_id URI in the `aud` claim of the `IDP_client_token` from the authorization header
+    in the **Start Request** request. If the `aud` claim is missing or does not contain a dereferenceable client
+    identifier, the server **MUST** respond with `400 Bad Request`. In deployments where the client application does not
+    have a Client ID Document, the Aggregator Server **MUST** require `redirect_uris` to be registered in the 
+    Aggregator Client ID Document which will be validated by the IDP. If the Aggregator Client ID Document has 
+    `redirect_uris` registered, it **MAY** skip the Client ID Document check of the client application. In all cases, 
+    the server **MUST** verify that the `state` matches the stored state for the pending management flow.
+
+- **management_flow: "device_code"**
+    The `device_code` flow uses two `POST` messages to the `management_endpoint` and follows the OAuth 2.0
+    Device Authorization Grant [[RFC8628]]. This flow is intended for headless components (for example CLI tools) 
+    to authenticate an Aggregator Instance where the `authorization_code` flow is not practical. The **Start Request** 
+    initiates device authorization flow and the request body **MUST** include:
+    - **management_flow** (string, **REQUIRED**): `"device_code"`.
+
+    The server **MUST** determine the IdP from the `IDP_client_token` in the authorization header (for example,
+    via the `iss` claim and discovery), request device authorization at the IdP, securely store the returned 
+    device_code, and respond with 201 Created and a JSON object containing:
+    - **state** (string, **REQUIRED**): Opaque value used by the client to poll completion of the device flow.
+    - **user_code** (string, **REQUIRED**): The end-user verification code issued by the IdP.
+    - **verification_uri** (string, **REQUIRED**): The end-user verification URI on the IdP.
+    - **verification_uri_complete** (string, **OPTIONAL**): A verification URI that includes the "user_code" (or other 
+        information with the same function as the "user_code"), which is designed for non-textual transmission.
+    - **expires_in** (number, **REQUIRED**): The lifetime in seconds of the device authorization session.
+    - **interval** (number, **OPTIONAL**): Minimum polling interval in seconds, this **MAY** differ from the interval the 
+        IdP recommends.
+
+    The `device_code` is confidential and **MUST NOT** be returned to the client. The **Poll Request** checks whether the 
+    user has authorized the device code. The client uses the `state` value to poll for completion, the request body 
+    **MUST** include:
+    - **management_flow** (string, **REQUIRED**): `"device_code"`.
+    - **state** (string, **REQUIRED**): The `state` value returned by the start request.
+
+    Unlike a traditional OAuth device flow, the client does not poll the IdP directly. Upon receiving a poll request, 
+    the Aggregator **MUST** attempt to redeem the stored device_code at the IdP token endpoint 
+    (grant_type=urn:ietf:params:oauth:grant-type:device_code). If authorization is not yet complete, the server **MUST** 
+    respond with 202 Accepted. When authorization succeeds, the server creates (or updates) the Aggregator Instance and 
+    responds as for other successful create/update operations (see below). If the device authorization session has 
+    expired, the server **MUST** respond with 400 Bad Request. The device authorization session **MUST** be bound to the 
+    authenticated caller.
+
+    **Success responses**
+    For successful `POST` requests that create/update an Aggregator Instance (i.e., provision, the 
+    authorization_code finish request, and successful device_code poll requests), the server **MUST** respond with:
+    - `201 Created` when it created a new Aggregator Instance (i.e., no `aggregator` was provided).
+    - `200 OK` when it replaced the token set for an existing Aggregator Instance (i.e., `aggregator` was provided).
+
+    For successful `POST` requests that create/update an Aggregator Instance (i.e., all types except the 
+    `authorization_code` and `device_code` start requests), the response **MUST** be a JSON object and **MUST** include:
+    - **aggregator** (string, **REQUIRED**): Absolute URL of the Aggregator Instance base URL that dereferences to
+        the Aggregator Description ([[#aggregator-description]]).
+    - **subject** (string, **OPTIONAL**): The WebID or Client_ID for which OIDC tokens were created. This **MUST** be
+        added to the response when the request was a management flow `provision`.
+    - **idp** (string, **OPTIONAL**): The Identity Provider (IdP) that issued the OIDC tokens for the Aggregator
+        Instance. This **MUST** be added to the response when the request was a management flow `provision` and
+        the subject is not a WebID.
+
+    The server **MUST NOT** return any IdP access tokens, refresh tokens, or user credentials to the client.
+    When a management flow completes successfully (for example `provision`, `authorization_code` finish, or a successful
+    `device_code` poll), the server obtains and stores an IdP access token for the Aggregator Instance (the
+    `IDP_aggregator_token`) and an optionally accompanying refresh token. These tokens are used by the Aggregator for 
+    upstream access and are not returned to the client.
+
+    **Token replacement rules**
+    To update the tokens for an existing Aggregator Instance, the client **MUST** include the `aggregator` member along with 
+    the other required members for the selected `management_flow`. This **SHOULD** only be done for the following 
+    `management_flow` values, for other values the server **SHOULD** respond with `400 Bad Request`:
+    - `authorization_code`: To obtain a new access token and refresh token after the previous ones have expired.
+    - `device_code`: To obtain a new access token and refresh token after the previous ones have expired.
+
+### `GET` ### {#aggregator-management-endpoint-get}
+This method returns the list of Aggregator Instances created by the authenticated user. The server **MUST** respond with `200 OK` 
+and a JSON array containing zero or more Aggregator Description URLs ([[#aggregator-description]]).
+
+### `DELETE` ### {#aggregator-management-endpoint-delete}
+Deletes an existing Aggregator Instance. The request body **MUST** use a content type listed in 
+`supported_management_request_formats`. When using `application/json`, the body **MUST** be a JSON object. When using 
+`application/x-www-form-urlencoded`, the body parameters **MUST** be encoded as form fields with the same member names. The
+request body **MUST** include the term **aggregator** whose value is the absolute URL of the Aggregator Instance base URL that 
+dereferences to the Aggregator Description ([[#aggregator-description]]). If deletion succeeds the server **MUST** respond 
+with `204 No Content`.
+
+
+Aggregator Management Flows (Non-normative) {#aggregator-management-flows}
+--------------------------------------------------------
+This section gives non-normative examples of how a client can use the `management_endpoint` to create,
+delete, and re-authenticate an Aggregator Instance.
+
+### Creation `provision` Flow ### {#creation-provision}
+
+The `provision` flow allows clients to create an Aggregator with its own identity.
+This lets resource owners target access-control policies at the aggregator’s dedicated WebID instead of having
+the aggregator impersonate another user’s WebID.
+
+**1. Client starts flow with Aggregator Server**
+
+The client calls the management endpoint authenticated with its `IDP_client_token`.
+
+<div class="example">
+```http
+POST /registration HTTP/1.1
+Authorization: Bearer <IDP_client_token>
+Content-Type: application/json
+
+{
+  "management_flow": "provision"
+}
+```
+</div>
+
+**2. Aggregator Server provisions an account at an IDP**
+
+The Aggregator Server provisions an account at an IDP. 
+This might be linked to a WebID document that conforms to the WebID Profile specification [[!WEBID-PROFILE]].
+Using the credentials of this account the Aggregator Server can perform a client credentials grant to obtain
+the `IDP_aggregator_token` (and accompanying refresh token) to authorize the aggregator acting under its own
+WebID.
+
+**3. Aggregator Server creates an aggregator**
+
+Using the obtained tokens, the Aggregator Server creates an aggregator linked to the user, and returns the
+aggregator description ([[#aggregator-description]]).
+The aggregator **SHOULD NOT** give these tokens or credentials to the client.
+
+<div class="example">
+```http
+HTTP/1.1 201 Created
+Content-Type: application/json
+
+{
+  "aggregator": "https://aggregator.example/aggregators/agg-7890/",
+  "subject": "https://aggregator.example/webid#me"
+}
+```
+</div>
+
+Or with a non-WebID subject:
+
+<div class="example">
+```http
+HTTP/1.1 201 Created
+Content-Type: application/json
+
+{
+  "aggregator": "https://aggregator.example/aggregators/agg-7890/",
+  "subject": "aggregator@example.org",
+  "idp": "https://idp.example/"
+}
+```
+</div>
+
+### Creation `authorization_code` Flow ### {#creation-authorization}
+
+The `authorization_code` flow allows clients to create an aggregator that acts on behalf of the end-user, but
+with a token that is scoped specifically for the aggregator. This flow follows the OAuth 2.0 Authorization
+Code grant [[RFC6749]] (https://datatracker.ietf.org/doc/html/rfc6749).
+
+<img src="uml/deec535dc3f87ed134bdf6b424eb7f9854c54de7.svg" alt="PlantUML Diagram" no-autosize>
+
+**1. Client starts flow with Aggregator Server**
+
+The client begins by asking the Aggregator to bootstrap an authorization_code management flow and indicate which
+authorization server **SHOULD** be used. The Aggregator identifies the client application from the
+`IDP_client_token` and responds with the public parameters required for the OIDC authorization request.
+
+<div class="example">
+```http
+POST /registration HTTP/1.1
+Authorization: Bearer <IDP_client_token>
+Content-Type: application/json
+
+{
+  "management_flow": "authorization_code",
+  "authorization_server": "https://as.example"
+}
+```
+</div>
+
+**1.2 Aggregator responds with public parameters**
+
+The Aggregator generates the PKCE verifier/challenge pair plus a random `state`, persists them together with
+the pending management flow, and returns only the public portions (`aggregator_client_id`, `code_challenge`,
+`code_challenge_method`, `state`) to the client application. The `authorization_server` value identifies the
+UMA Authorization Server (AS) that governs access to resources exposed by the Aggregator. The aggregator uses
+the `IDP_client_token` to identify the user's IdP and Application Client ID Document for the subsequent OIDC
+exchange.
+
+<div class="example">
+```http
+HTTP/1.1 201 Created
+Content-Type: application/json
+
+{
+  "aggregator_client_id": "https://aggregator.example/client.jsonld",
+  "code_challenge": "1uLSZp2...",
+  "code_challenge_method": "S256",
+  "state": "1eb7c8f5..."
+}
+```
+</div>
+
+**2. Client sends the end-user through the IDP authorization endpoint**
+
+Using the information supplied by the Aggregator, the client constructs an authorization request against the IdP.
+
+<div class="example">
+```http
+GET https://idp.example/authorize?
+    response_type=code&
+    client_id=https%3A%2F%2Faggregator.example%2Fclient.jsonld&
+    redirect_uri=https%3A%2F%2Fapp.example%2Fcallback&
+    scope=openid%20webid%20offline_access&
+    code_challenge=1uLSZp2...&
+    code_challenge_method=S256&
+    state=1eb7c8f5...
+```
+</div>
+
+**2.1 IDP dereferences the Aggregator Client ID Document**
+
+If the IDP does not already have the `aggregator_client_id` registered, it dereferences the Aggregator’s
+Client ID Document to retrieve the client metadata (for example redirect URIs and other policy-required fields).
+
+**3. User authenticates and consents at the IDP**
+
+The IDP performs its usual login and consent screens, after which it issues an authorization_code tied to the
+Aggregator’s client.
+
+**4. IDP redirects the user agent back to the client’s redirect_uri**
+
+The IDP redirects the user agent back to the client application with the authorization code and the original `state`.
+
+<div class="example">
+```http
+HTTP/1.1 302 Found
+Location: https://app.example/callback?code=SplxlOBeZQQYbYS6WxSbIA&state=1eb7c8f5...
+```
+</div>
+
+**5. Client posts the authorization code back to the Aggregator**
+
+The client sends the code, redirect URI, and echoed state to the management endpoint so the Aggregator can finish the flow.
+
+<div class="example">
+```http
+POST /registration HTTP/1.1
+Authorization: Bearer <IDP_client_token>
+Content-Type: application/json
+
+{
+  "management_flow": "authorization_code",
+  "code": "SplxlOBeZQQYbYS6WxSbIA",
+  "redirect_uri": "https://app.example/callback",
+  "state": "1eb7c8f5..."
+}
+```
+</div>
+
+**5.1 Aggregator dereferences the client application's Client ID Document**
+
+If no specific redirect URIs were given in the Client ID Document, the Aggregator dereferences the 
+`https://app.example/client.jsonld` JSON-LD document to confirm the registered redirect URIs. The aggregator then verifies 
+that the supplied `redirect_uri` belongs to that set and that the returned `state` matches the stored state.
+
+**5.2 Aggregator redeems the authorization code at the IDP token endpoint**
+
+<div class="example">
+```http
+POST /token HTTP/1.1
+Host: idp.example
+Content-Type: application/x-www-form-urlencoded
+Authorization: Basic <aggregator-client-auth>
+
+grant_type=authorization_code&
+code=SplxlOBeZQQYbYS6WxSbIA&
+redirect_uri=https%3A%2F%2Fapp.example%2Fcallback&
+client_id=https%3A%2F%2Faggregator.example%2Fclient.jsonld&
+code_verifier=Hjs8...stored...
+```
+</div>
+
+The IDP verifies the authorization_code, ensures the redirect_uri matches the original authorization request,
+and recomputes the PKCE challenge from the supplied `code_verifier`. If everything matches, it returns:
+
+<div class="example">
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "access_token": "<IDP_aggregator_token>",
+  "refresh_token": "<refresh_token>",
+  "token_type": "Bearer",
+  "expires_in": 3600
+}
+```
+</div>
+
+**5.3 Aggregator finalizes the account and responds**
+
+Using the issued tokens, the Aggregator creates the aggregator account linked to the user and returns the
+aggregator description ([[#aggregator-description]]).
+
+<div class="example">
+```http
+HTTP/1.1 201 Created
+Content-Type: application/json
+
+{
+  "aggregator": "https://aggregator.example/aggregators/agg-6780/"
+}
+```
+</div>
+
+
+### Creation `device_code` Flow ### {#creation-device-code}
+
+The `device_code` flow allows headless components (for example CLI tools) to authenticate an Aggregator
+Instance by using the OAuth 2.0 Device Authorization Grant [[RFC8628]].
+
+<img src="uml/35ecb28fb62749a116ddd35c1a09c227f535748d.svg" alt="PlantUML Diagram" no-autosize>
+
+**1. Client starts flow with Aggregator Server**
+
+The client calls the management endpoint authenticated with its `IDP_client_token`, indicating the
+authorization server that governs access to resources exposed by the Aggregator.
+
+<div class="example">
+```http
+POST /registration HTTP/1.1
+Authorization: Bearer <IDP_client_token>
+Content-Type: application/json
+
+{
+  "management_flow": "device_code",
+  "authorization_server": "https://as.example"
+}
+```
+</div>
+
+**1.1 Aggregator Server requests device authorization from the IdP**
+
+The Aggregator determines the IdP from the `IDP_client_token` in the authorization header, and sends a device
+authorization request to the IdP's device authorization endpoint.
+
+<div class="example">
+```http
+POST /device_authorization HTTP/1.1
+Host: idp.example
+Content-Type: application/x-www-form-urlencoded
+client_id=<aggregator-client-id>&
+scope=openid%20webid%20offline_access
+```
+</div>
+
+**1.2 IdP responds with device authorization parameters**
+
+The IdP responds with the device authorization parameters, including the `device_code`, `user_code`, verification_uri,
+expires_in, and other optional parameters.
+
+<div class="example">
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+{
+  "device_code": "device-code-xyz",
+  "user_code": "WDJB-MJHT",
+  "verification_uri": "https://idp.example/activate",
+  "verification_uri_complete": "https://idp.example/activate?user_code=WDJB-MJHT",
+  "expires_in": 600,
+  "interval": 5
+}
+```
+</div>
+
+**1.3 Aggregator Server returns device authorization parameters**
+
+The Aggregator securely stores the `device_code` and generates a random `state` value to track the pending
+management flow. It responds to the client with the `state`, `user_code`, `verification_uri`, `expires_in`, and the
+optional other parameters. The `device_code` is confidential and **MUST NOT** be returned to the client.
+
+<div class="example">
+```http
+HTTP/1.1 201 Created
+Content-Type: application/json
+
+{
+  "state": "state-abc",
+  "user_code": "WDJB-MJHT",
+  "verification_uri": "https://idp.example/activate",
+  "verification_uri_complete": "https://idp.example/activate?user_code=WDJB-MJHT",
+  "expires_in": 600,
+  "interval": 5
+}
+```
+</div>
+
+**2. User authorizes at the IdP**
+
+The client prompts the user to visit the verification URI and enter the user code to authorize access.
+
+**3. Client polls Aggregator Server**
+
+The client polls the management endpoint using the `state` value, waiting at least the returned
+`interval` (if provided) between polls. The Aggregator polls the IdP token endpoint using the stored
+device code until the user authorizes or the device code expires.
+
+<div class="example">
+```http
+POST /registration HTTP/1.1
+Authorization: Bearer <IDP_client_token>
+Content-Type: application/json
+
+{
+  "management_flow": "device_code",
+  "state": "state-abc"
+}
+```
+</div>
+
+If authorization is not yet complete, the Aggregator responds with `202 Accepted`:
+
+<div class="example">
+```http
+HTTP/1.1 202 Accepted
+```
+</div>
+
+Once authorization succeeds, the Aggregator creates the Aggregator Instance and responds as for other
+successful create operations:
+
+<div class="example">
+```http
+HTTP/1.1 201 Created
+Content-Type: application/json
+
+{
+  "aggregator": "https://aggregator.example/aggregators/agg-5670/"
+}
+```
+</div>
+
+**Example server-side token polling (Non-normative)**
+
+While polling, the IdP can return an authorization-pending error:
+
+<div class="example">
+```http
+POST /token HTTP/1.1
+Host: idp.example
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=urn:ietf:params:oauth:grant-type:device_code&
+device_code=GmRhmhcxhwAzkoEqiMEg_DnyEysNkuNhszIySk9eS
+```
+</div>
+
+<div class="example">
+```http
+HTTP/1.1 400 Bad Request
+Content-Type: application/json
+
+{
+  "error": "authorization_pending"
+}
+```
+</div>
+
+Once the user completes authorization, the IdP returns the token set:
+
+<div class="example">
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "access_token": "<IDP_aggregator_token>",
+  "refresh_token": "<refresh_token>",
+  "token_type": "Bearer",
+  "expires_in": 7200
+}
+```
+</div>
+
+### Token Update Flow ### {#token-update}
+
+This flow allows users to replace the stored access token and refresh token for an existing Aggregator Instance.
+This is not a refresh-token grant: even refresh tokens can expire, so the client repeats the original
+management flow to obtain a new set of tokens (and refresh tokens) for the Aggregator Instance.
+
+The flow is the same as creating an Aggregator Instance but an `aggregator` member is provided in the start request.
+The exact steps depend on the `management_flow` used when creating the Aggregator Instance.
+For example, for the `authorization_code` flow:
+
+<div class="example">
+```http
+POST /registration HTTP/1.1
+Authorization: Bearer <IDP_client_token>
+Content-Type: application/json
+{
+    "management_flow": "authorization_code",
+    "aggregator": "https://aggregator.example/aggregators/agg-7890/"
+}
+```
+</div>
+
+### Aggregator Listing Flow ### {#aggregator-listing}
+
+This flow allows users to list Aggregator Instances by sending a `GET` request to the `management_endpoint`.
+
+<div class="example">
+```http
+GET /registration HTTP/1.1
+Authorization: Bearer <IDP_client_token>
+```
+</div>
+
+<div class="example">
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+[
+  "https://aggregator.example/aggregators/agg-7890/",
+  "https://aggregator.example/aggregators/agg-9012/"
+]
+```
+</div>
+
+### Aggregator Deletion Flow ### {#aggregator-deletion}
+
+This flow allows users to delete an existing Aggregator Instance by sending a `DELETE` request to the
+`management_endpoint` with the `aggregator` member.
+
+<div class="example">
+```http
+DELETE /registration HTTP/1.1
+Authorization: Bearer <IDP_client_token>
+Content-Type: application/json
+{
+    "aggregator": "https://aggregator.example/aggregators/agg-7890/"
+}
+```
+</div>
+
+
+
+Aggregator Security Model (Authentication & Authorization) {#aggregator-security-model}
+=======================================================================================
+
+This section describes how the Aggregator handles authentication and authorization for:
+
+- outgoing requests from the Aggregator to upstream Resource Servers; and
+- incoming requests from Clients to the Aggregator's derived resources.
+
+The Aggregator relies on the Authorization for Data Spaces (A4DS) specification [[!A4DS]] to authenticate participants
+and authorize access to resources. For streaming or non-HTTP interfaces, the Aggregator **MAY** additionally use the Service
+Authorization for Data Spaces (SA4DS) specification [[!SA4DS]]. All Aggregator instance endpoints are protected using
+User-Managed Access (UMA) [[!UMA]].
+
+The following terms are used throughout this section:
+
+- The **Upstream Resource Server (URS)** hosts the original data that the Aggregator consumes.
+- The **Upstream Authorization Server (UAS)** protects the URS and issues access tokens for upstream resources.
+- The **Aggregator Authorization Server (AAS)** protects the Aggregator itself and issues tokens (e.g., UMA RPTs)
+    for access to derived resources.
+
+NOTE: The behavior described in this section extends the [[!A4DS]] specification.
+
+Upstream Access {#requesting-flow}
+-----------------------------------
+
+The Aggregator **MUST** obtain upstream access tokens following the UMA grant flow defined in [[!A4DS]]. When the
+UAS requests proof of identity, the Aggregator **MUST** present the ID token (`IDP_aggregator_token`) obtained
+during aggregator creation ([[#aggregator-management]]) as its identity claim, with `claim_token_format`
+`http://openid.net/specs/openid-connect-core-1_0.html#IDToken`.
+
+<img src="uml/f6dffa4edc9bccdc2cbc1acf171fd071c41d3419.svg" alt="PlantUML Diagram" no-autosize>
+
+Client Access {#serving-flow}
+------------------------------
+
+All instance-level resources of an Aggregator **MUST** be registered at the AAS, following
+the model defined in [[!A4DS]], with the scopes necessary for their protection determined by the implementation.
+ 
+Each implementation **SHOULD** document:
+- which scopes are registered for each resource; and
+- which scope, or combination of scopes, is required to authorize each action on that resource.
+
+When the Aggregator receives a request without a valid Requesting Party Token (RPT), or with an RPT that does
+not grant sufficient permissions, it **MUST** request a UMA ticket from the AAS and return a `401 Unauthorized` response
+containing that ticket. The Client **MUST** present the ticket to the AAS and satisfy the applicable claims-based policies
+to obtain an RPT, following the UMA grant flow defined in [[!A4DS]]. The Aggregator **MUST** validate or introspect
+the RPT before serving the derived resource. The Aggregator **MAY** implement SA4DS for streaming or non-HTTP interfaces.
+
+<img src="uml/656eb3fe0941d0f4093aa1d93aee777544a88c37.svg" alt="PlantUML Diagram" no-autosize>
+
+
+
+Aggregator Metadata {#aggregator-metadata}
+=================================================================
+
+This endpoint provides metadata about the Aggregator Instance. Deployments **MAY** choose arbitrary paths for instance-level 
+endpoints. The Aggregator Metadata representation **MUST** include absolute URLs for those resources (e.g., the
+`service_catalog` and `service_collection_endpoint` fields) so clients can discover the deployment-specific layout.
+
+Aggregator Description {#aggregator-description}
+----------------------------------------------------------
+
+The Aggregator Metadata resource (`aggregator-url`) allows clients to retrieve the current status of their aggregator.
+This endpoint **MUST** be guarded by the authentication and authorization mechanisms described in the 
+[[#aggregator-security-model]]. It **MUST** be accessible as JSON using `application/json` and **MAY** additionally expose 
+semantically annotated RDF representations (for example JSON-LD or Turtle) using HTTP content negotiation based on 
+[[RFC9110]].
+
+The endpoint **MUST** return at least the following information about the aggregator, but additional fields **MAY** be
+included as needed. Each field **SHOULD** be expressed using the RDF properties defined in [[#vocabulary]] so the document **MAY** 
+be served as JSON-LD or other RDF formats. In semantically annotated representations, the Aggregator Description **MUST** state 
+that the described resource has RDF type `aggr:Aggregator` ([[#Aggregator]]) (e.g., via `@type` in JSON-LD or 
+`a aggr:Aggregator` in Turtle). Clients **MAY** rely on this type statement when consuming semantic representations.
+
+: **id** (**OPTIONAL**):
+:: The value is a string containing the absolute URL that identifies the Aggregator Instance (typically the
+    instance base URL itself); in the RDF representations, this is the RDF subject (i.e., `@id`) of the
+    `aggr:Aggregator` resource ([[#Aggregator]]).
+: **created_at** (**REQUIRED**):
+:: The value is a string timestamp (recommended: `xsd:dateTime` lexical form, e.g., RFC 3339 [[RFC3339]]); in
+    the RDF representations, this member maps to the predicate `aggr:createdAt`
+    ([[#createdAt]]).
+: **login_status** (**REQUIRED**):
+:: The value is a boolean that indicates whether the stored token set for the aggregator is currently valid;
+    in the RDF representations, this member maps to the predicate `aggr:loginStatus`
+    ([[#loginStatus]]).
+: **token_expiry** (**OPTIONAL**):
+:: The value is a string timestamp indicating when the aggregator's access token will expire (recommended:
+    `xsd:dateTime` lexical form, e.g., RFC 3339 [[RFC3339]]); in the RDF representations, this member maps to
+    the predicate `aggr:tokenExpiry` ([[#tokenExpiry]]).
+: **service_catalog** (**REQUIRED**):
+:: The value is a string containing the absolute URL of the instance’s Service Catalog
+    ([[#instance-level-service-catalog]]); in the RDF representations, this member maps to the predicate
+    `aggr:serviceCatalog` ([[#serviceCatalog]]).
+: **service_collection_endpoint** (**REQUIRED**):
+:: The value is a string containing the absolute URL of the instance’s Service Collection to create and fetch the Aggregator 
+    Services ([[#service-collection-endpoint]]); in the RDF representations, this member maps to the predicate
+    `aggr:serviceCollectionEndpoint` ([[#serviceCollectionEndpoint]]).
+ 
+This document **MAY** be the WebID of the Aggregator Instance when the `provision` flow [[#creation-provision]] was used. In 
+that case this document **MUST** be an RDF document that conforms to the WebID Profile specification [[!WEBID-PROFILE]].
+
+<div class="example">
+```json
+{
+  "@context": "https://w3id.org/aggregator/contexts/aggregator-description.jsonld",
+  "aggregator_base_url": "https://aggregator.example/aggregators/agg-7890/",
+  "type": "Aggregator",
+  "created_at": "2025-12-17T17:20:00Z",
+  "login_status": true,
+  "token_expiry": "2025-12-17T18:20:00Z",
+  "service_catalog": "https://aggregator.example/aggregators/agg-7890/service-catalog",
+  "service_collection_endpoint": "https://aggregator.example/aggregators/agg-7890/services",
+  "oidcIssuer": "https://issuer.example/"
+}
+```
+</div>
+
+Instance-level Service Catalog {#instance-level-service-catalog}
+---------------------------------------------------------------------
+
+This endpoint is the instance-level extension of the server-level Service Catalog defined in
+[[#server-level-service-catalog]]. It allows the Aggregator Server to make certain deployment functions available
+only to specific Aggregator instances by curating the catalog's contents per instance.
+ 
+Aggregator servers **MUST** publish this catalog at a deployment-specific URL of their choosing. This URL **MUST**
+be advertised in the [[#aggregator-description]] via the `service_catalog` field. The endpoint
+**MUST** follow the same content negotiation rules, and other requirements, as the server-level Service
+Catalog. Resources referenced by this Instance-Level Service Catalog **MAY** either be included directly in
+the RDF document or hosted by the Aggregator Server in separate documents. This Instance-Level Service
+Catalog, along with each resource referenced by it, **MUST** be protected using the [[#aggregator-security-model]].
+
+
+
+Aggregator Service Management {#aggregator-service-management}
+==============================================================
+
+This section describes how users manage services deployed on an aggregator.
+
+The Service Collection endpoint ([[#service-collection-endpoint]]), which allows clients to:
+    - Discover running services on an aggregator ([[#service-discovery]])
+    - Deploy new services on an aggregator ([[#service-deployment]])
+
+Each deployed service **MUST** expose its own Service Description endpoint ([[#service-endpoint]]), which allows clients to:
+    - Inspect the service metadata (e.g. status)
+    - Discover its capabilities
+    - Delete the service
+
+All endpoints described in this section **MUST** be protected using the authentication and authorization mechanisms defined in 
+[[#aggregator-security-model]].
+
+Service Collection Endpoint {#service-collection-endpoint}
+----------------------------------------------------------
+
+The location of this endpoint **MUST** be advertised in the Aggregator Description ([[#aggregator-description]]) 
+using the `service_collection_endpoint` field. Clients **MUST** treat the advertised URL as authoritative and **MUST NOT**
+assume a fixed path. Examples shown in this section use `https://aggregator.example/agg1/services` for illustration purposes only.
+
+### Deploying a Service ### {#service-deployment}
+
+The Service Collection Endpoint **MUST** allow `POST` requests to deploy a new service.
+
+The Service Collection Endpoint **MAY** allow `POST` requests to deploy new services. The supported content types **MUST** be
+advertised via the `Accept-Post` header defined in [[!LDP]]. The `POST` request to deploy a new services **MUST** be 
+authorized with the `create` scope on the Service Collection Endpoint.
+
+The request body **MAY** allow `POST` requests to deploy new services. The supported content types **MUST** be
+advertised via the `Accept-Post` header defined in [[!LDP]]. If the request body is a JSON-LD payload, it **MUST** use at 
+least the predefined JSON-LD context `https://w3id.org/aggregator/contexts/aggregator.jsonld`, representing an 
+`aggr:ServiceRequest`.
+The `aggr:ServiceRequest`:
+- **MUST** be the only `aggr:ServiceRequest` described in the request body.
+- **MUST** be identified using either a unique URI or a blank node.
+- **MUST** identify a deployment function using `deploymentFunction`.
+- **MUST** provide inputs for at least all required parameters, using the parameter predicates defined
+    using `fno:predicate` in the function description.
+- **MAY** specify an implementation to use with `implements`.
+
+The Service Request **MAY** be identified by a blank node or a URI indicating the desired Service endpoint location.
+The Aggregator **MAY** ignore the requested URI and assign its own. If the requested URI is syntactically invalid
+or not permitted, the server **MUST** respond with `400 Bad Request`. If the requested URI is valid but already in use,
+the server **MUST** respond with `409 Conflict`.
+
+Upon successful processing, the Aggregator **MUST**:
+
+1. Invoke the deployment function identified by `deploymentFunction` with the inputs from the Service Request.
+2. Deploy the resulting Service and expose a Service Description Endpoint [[#service-endpoint]], describing it according
+    to the data model in [[#data-model-service]]. The Service description **MUST** reference the deployment function using
+    `aggr:deploymentFunction`.
+3. Update the Service Collection and its associated ETag.
+4. Register the Service Description Endpoint as a UMA resource at the Authorization Server, advertising at least the
+    `read`, `update`, and `delete` scopes.
+5. Register each distinct Service output endpoint URL as an UMA resource.
+6. Respond with `201 Created`, including the Service description (as defined in [[#data-model-service]]) in the
+    response body and a `Location` header identifying the Service Description Endpoint.
+
+Error Responses:
+- **MUST** respond with `400 Bad Request` if the requested URI is syntactically invalid or not permitted.
+- **MUST** respond with `409 Conflict` if the requested URI is valid but already in use.
+- **MUST** respond with `400 Bad Request` if the request body is syntactically malformed or semantically invalid
+    (e.g., missing required parameter values or referencing an unknown deployment function).
+- **MUST** respond with `500 Internal Server Error` if the request is valid but the Aggregator fails to deploy the
+    Service.
+
+The following example depicts a request that invokes the `QueryViewDeployment` deployment function.
+
+<div class="example">
+```http
+POST https://aggregator.example/agg1/services HTTP/1.1
+Host: aggregator.example
+Content-Type: application/ld+json
+
+{
+    "@context": [
+        "https://w3id.org/aggregator/contexts/aggregator.jsonld",
+        {
+            "query": "https://aggregator.example/deployments#query",
+            "source": "https://aggregator.example/deployments#source"
+        }
+    ],
+    "@id": "https://aggregator.example/agg1/services/query-view-service/",
+    "@type": "ServiceRequest",
+    "deploymentFunction": "https://aggregator.example/deployments#QueryViewDeployment",
+    "implements": "https://aggregator.example/deployments#QueryViewIncremunica",
+    "query": "SELECT * WHERE { ?s ?p ?o }",
+    "source": "http://example.org/source"
+}
+```
+</div>
+
+### Service Discovery ### {#service-discovery}
+
+The Service Collection Endpoint **MUST** expose an RDF document whose base resource, identified by the document's
+own retrieval URL, **MUST** be described as an `aggr:ServiceCollection` ([[#data-model-service-collection]]).  
+The endpoint **SHOULD** support HTTP content negotiation to allow clients to request different RDF serializations 
+(e.g., Turtle, JSON-LD) of the RDF Document.
+
+: `HEAD`
+:: Enables clients to detect changes to the collection without retrieving the full representation. 
+    The server **MUST** respond with:
+        - `200 OK`
+        - An `ETag` header whose value changes whenever a service is added to or removed from the collection.
+
+: `GET`
+:: Returns the service collection RDF Document.
+    The server **MUST** respond with:
+        - `200 OK`
+        - The same `ETag` value that would be returned in response to a `HEAD` request
+        - The serialized service collection in the body
+
+Service Description Endpoint {#service-endpoint}
+------------------------------------------------
+
+The Service Description Endpoint **MUST** expose the [[#data-model-service]]. It is also used to delete the corresponding 
+service. This endpoint **SHOULD** support HTTP content negotiation as defined in [[RFC9110]].
+
+: `GET`
+:: Retrieves the service description (as defined in [[#data-model-service]]).
+    - The server **MUST** respond with `200 OK`.
+
+: `DELETE`
+:: Deletes a running Aggregator Service.
+    - Upon successful processing, the Aggregator **MUST**:
+        1. Stop and remove the running service from the Aggregator.
+        2. Update the Service Collection and its associated `ETag`.
+        3. Delete the corresponding UMA resources at the Authorization Server.
+        4. Respond with either `200 OK` or `204 No Content`.
+    - If the service does not exist, the Aggregator **SHOULD** respond with `404 Not Found`.
+
+Next to the `GET` and `DELETE` methods, the server **MAY** support:
+
+: `PATCH`
+:: Updates the service description (as defined in [[#data-model-service]]).
+    - The server **MUST** respond with `200 OK` and include the updated service description in the response body.
+    - If the service does not exist, the Aggregator **SHOULD** respond with `404 Not Found`.
+    - If the server supports `PATCH`, it **MUST** advertise the supported patch document formats using the HTTP
+        `Accept-Patch` header.
+    - If the request `Content-Type` is not a supported patch document format, the server **MUST** respond with
+        `415 Unsupported Media Type`.
+    - If the request is syntactically malformed or semantically invalid, the server **MUST** respond with `400 Bad Request`.
+    - If the request is valid but the service fails to update, the server **MUST** respond with `500 Internal Server Error`.
+
+: `PUT`
+:: Replaces the service description (as defined in [[#data-model-service]]).
+    - The server **MUST** respond with `200 OK` and include the updated service description in the response body.
+    - If the service does not exist, the Aggregator **SHOULD** respond with `404 Not Found`.
+    - If the request is syntactically malformed or semantically invalid, the server **MUST** respond with `400 Bad Request`.
+    - If the request is valid but the service fails to update, the server **MUST** respond with `500 Internal Server Error`.
+
+When the server supports `PATCH` or `PUT`, it **SHOULD NOT** allow the user to remove or modify values that are managed by
+the Aggregator itself. This includes at least the service identifier, the RDF types of the service, `aggr:createdAt`,
+`aggr:status`, `aggr:statusDetail`, `dcat:servesDataset`, and `dcat:distribution`. If a `PATCH` or
+`PUT` request attempts to remove or modify such values, the server **SHOULD** respond with
+`400 Bad Request`.
+
+### Service Output Endpoints ### {#service-output}
+
+Each Service Output Endpoint **MUST** be hosted at the same URL as the one referenced via `dcat:accessURL` in a 
+corresponding service `dcat:Distribution`. Each Service Output Endpoint is the access interface for that distribution. 
+It is distinct from the `dcat:Dataset` resource identified in the service description and **MUST NOT** itself be 
+interpreted as the dataset.
+
+
+
+Advanced Features {#aggregator-advanced-features}
+=================================================
+
+Service Profiles {#profiles}
+----------------------------
+
+An Aggregator Service Profile describes the semantic interface of an
+Aggregator Service independently of the implementation that provides it. It
+identifies the functions that conforming services can perform and the operations
+supported by their endpoints.
+
+A running Aggregator Service that refers to a profile using `dct:conformsTo` is
+a conforming service for that profile.
+
+An Aggregator Service Profile:
+
+- **MUST** be identified by an HTTP(S) IRI.
+- **MUST** be described as an `aggr:ServiceProfile`.
+- **MAY** reference one or more functions using `aggr:performs`. Each
+    referenced resource **MUST** be an `fno:Function`.
+- **MAY** reference one or more function compositions using `aggr:composition`.
+- **MAY** reference one or more `aggr:Endpoint`s using `aggr:supportsEndpoint`.
+
+For every such `fno:Output`, a conforming service **MUST** serve at least one
+`dcat:Dataset` that identifies the output using `aggr:forOutput`. The service
+**MUST** link to the dataset using `dcat:servesDataset`.
+
+### Profile Endpoints and Operations ### {#profile-operations}
+
+An endpoint referenced by an Aggregator Service Profile using
+`aggr:supportsEndpoint` **MUST** have exactly one `aggr:path`. Its value
+**MUST** be a string beginning with `/` and identifies a path relative to the
+IRI of a conforming service. The URL of that endpoint is formed by removing any
+trailing `/` from the service IRI and appending the value of `aggr:path`. The
+endpoint **MUST** describe each operation it supports using
+`hydra:supportedOperation`. Each operation **MUST** be a `hydra:Operation` and
+**MAY** use:
+
+- `aggr:updates` to describe one or more function-parameter updates;
+- `aggr:executes` to reference one or more `fno:Function`s executed by the operation; and
+- `aggr:returns` to describe a function output returned by the operation.
+
+An operation **MUST NOT** have more than one `aggr:returns` value. 
+It **MAY** have more than one `aggr:updates` or `aggr:executes` value.
+
+Each `aggr:updates` value **MUST** be a blank node with exactly one
+`aggr:function` value and one or more `aggr:parameter` values. The function
+**MUST** be referenced by the profile using `aggr:performs`, and every parameter
+**MUST** be a member of that function's `fno:expects` list. Separate
+`aggr:updates` values **MUST** be used for different functions.
+
+An `aggr:returns` value **MUST** be a blank node with exactly one
+`aggr:function` value and exactly one `aggr:output` value. The function **MUST**
+be referenced by the profile using `aggr:performs`, and the output **MUST** be a
+member of that function's `fno:returns` list.
+
+When an operation uses these properties together, their processing order is:
+
+1. The operation updates every parameter identified by `aggr:parameter` in its
+    `aggr:updates` descriptions.
+2. The operation executes the functions identified by `aggr:executes`.
+3. The operation returns the `aggr:output` identified by its `aggr:returns`
+    description.
+
+Omitted steps have no effect on the ordering of the remaining steps. The three
+properties can therefore be used independently.
+
+If an endpoint operation has an `aggr:returns` value, a conforming service
+**MUST** serve at least one dataset that identifies its `aggr:output` using
+`aggr:forOutput`. Every such dataset **MUST** have at least one
+`dcat:distribution` whose `dcat:accessURL` or `dcat:downloadURL` is the URL
+formed from the conforming service IRI and that endpoint's `aggr:path`.
+
+### Function Compositions ### {#profile-compositions}
+
+A profile **MAY** use `aggr:composition` and the FnO Composition vocabulary
+[[!FNO]] to describe internal dataflow between its functions. Each value
+**MUST** be an `fnoc:Composition` consisting of one or more mappings linked
+using `fnoc:composedOf`.  The source output supplies the value of the target 
+parameter. A compositiondescribes dataflow only; it does not prescribe execution.
+
+<div class="note">
+This basic support for internal workflow and dataflow descriptions is expected
+to be revised and expanded in a future version.
+</div>
+
+### Using a Service Profile ### {#referring-to-service-profile}
+
+The output of a [[#data-model-deployment-function]] **MAY** use
+`dct:conformsTo` to refer to an Aggregator Service Profile. When it does, every
+Aggregator Service produced as that output **MUST** refer to the same profile
+using `dct:conformsTo`.
+
+A running Aggregator Service **MAY** refer to a profile using `dct:conformsTo`
+independently of how it was deployed. Every conforming service **MUST** meet
+this section's function-output, dataset, and endpoint requirements.
+
+### Publishing Profiles ### {#profile-catalog}
+
+An Aggregator Server or Aggregator Instance that supports Aggregator Service
+Profiles **MUST** publish a Profile Catalog.
+The catalog:
+
+- **MUST** be identified by an HTTP(S) IRI;
+- **MUST** be described as an `aggr:ProfileCatalog`;
+- **MUST** reference every supported profile in its scope using
+    `aggr:hasProfile`; and
+- **MUST** be retrievable using `GET` and **SHOULD** support HTTP content
+    negotiation for RDF representations such as JSON-LD and Turtle.
+
+An Aggregator Server **MUST** advertise its Profile Catalog in its
+[[#server-description]] using the `profile_catalog` member. The presence of
+this member declares profile support; its absence means that clients **MUST NOT**
+assume profile support.
+
+If a deployment function output refers to a profile using `dct:conformsTo`, the
+server-level Profile Catalog **MUST** reference that profile using
+`aggr:hasProfile`.
+
+A catalog may reference profiles hosted in separate RDF documents.
+
+<div class="example">
+```turtle
+@prefix aggr: <https://w3id.org/aggregator#> .
+
+<https://aggregator.example.org/profiles>
+  a aggr:ProfileCatalog ;
+  aggr:hasProfile <https://example.org/profiles/uppercase> .
+```
+</div>
+
+### Example ### {#service-profile-example}
+
+<div class="example">
+This profile describes a service that converts text to uppercase. A `POST` to
+`/run` supplies the text and runs the function. A `GET` to `/result` returns the
+converted text.
+
+```turtle
+@prefix aggr: <https://w3id.org/aggregator#> .
+@prefix fno: <https://w3id.org/function/ontology#> .
+@prefix hydra: <http://www.w3.org/ns/hydra/core#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix text: <https://example.org/profiles/uppercase#> .
+
+<https://example.org/profiles/uppercase>
+  a aggr:ServiceProfile ;
+  aggr:performs text:uppercase ;
+  aggr:supportsEndpoint
+    [ a aggr:Endpoint ;
+      aggr:path "/run" ;
+      hydra:supportedOperation [
+        a hydra:Operation ;
+        hydra:method "POST" ;
+        aggr:updates [
+          aggr:function text:uppercase ;
+          aggr:parameter text:input
+        ] ;
+        aggr:executes text:uppercase
+      ]
+    ],
+    [ a aggr:Endpoint ;
+      aggr:path "/result" ;
+      hydra:supportedOperation [
+        a hydra:Operation ;
+        hydra:method "GET" ;
+        aggr:returns [
+          aggr:function text:uppercase ;
+          aggr:output text:result
+        ]
+      ]
+    ] .
+
+text:uppercase
+  a fno:Function ;
+  fno:expects ( text:input ) ;
+  fno:returns ( text:result ) .
+
+text:input
+  a fno:Parameter ;
+  fno:predicate text:inputValue ;
+  fno:type xsd:string ;
+  fno:required true .
+
+text:result
+  a fno:Output ;
+  fno:predicate text:resultValue ;
+  fno:type xsd:string .
+```
+</div>
+
+<div class="example">
+The corresponding service links the function output to a dataset. The
+dataset's download URL matches the `/result` endpoint declared by the profile.
+
+```turtle
+@prefix aggr: <https://w3id.org/aggregator#> .
+@prefix dcat: <http://www.w3.org/ns/dcat#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix text: <https://example.org/profiles/uppercase#> .
+@prefix svc: <https://aggregator.example.org/agg1/services/uppercase#> .
+
+<https://aggregator.example.org/agg1/services/uppercase>
+  a aggr:Service, dcat:DataService ;
+  dct:conformsTo <https://example.org/profiles/uppercase> ;
+  dcat:servesDataset svc:result .
+
+svc:result
+  a dcat:Dataset ;
+  aggr:forOutput text:result ;
+  dcat:distribution [
+    a dcat:Distribution ;
+    dcat:downloadURL <https://aggregator.example.org/agg1/services/uppercase/result>
+  ] .
+```
+</div>
+
+Transformation Claims {#transformation-claims}
+----------------------------------------------
+
+The following feature extends the baseline flows discussed in [[#aggregator-security-model]]. 
+It **MAY** be implemented by conforming Aggregator Servers and their associated Authorization Servers.
+
+When the UAS requires details about the intended data transformation before granting access, the Aggregator
+**MAY** include a transformation description as a claim token in the UMA grant request. The `claim_type` for a
+transformation description **MUST** be `https://w3id.org/aggregator#transformation-description`. The `claim_token_format`
+**MUST** identify the RDF serialization of the description as a URI (e.g., `http://www.w3.org/ns/formats/Turtle`). If the
+UAS requires this claim and the Aggregator has not provided one, the UAS **MUST** respond with a UMA `need_info` error and
+a `required_claims` entry as defined in [[!A4DS]]. If the transformation description or its associated catalog entry is
+dereferenceable by the UAS, the Aggregator **MAY** provide a URI reference rather than embedding the description inline.
+
+This extends the upstream access flow between steps 2 and 3:
+
+<img src="uml/0dd035104ee3f95427cdaaa1921b977ba6441e70.svg" alt="PlantUML Diagram" no-autosize>
+
+**2.1 UAS requests transformation claim**
+
+<div class="example">
+```json
+{
+  "error": "need_info",
+  "ticket": "tkt2-URS-xyz",
+  "required_claims": [
+    {
+      "claim_type": "https://w3id.org/aggregator#transformation-description",
+      "friendly_name": "Intended data transformation",
+      "claim_token_format": [
+        "http://www.w3.org/ns/formats/Turtle",
+        "http://www.w3.org/ns/formats/JSON-LD"
+      ],
+      "claim_description": "Describe the transformation that will be executed on the requested data (e.g. query, mapping, model, or workflow reference)."
+    }
+  ]
+}
+```
+</div>
+
+**2.2 Aggregator resubmits with transformation claim**
+
+<div class="example">
+```http
+POST /token HTTP/1.1
+Host: upstream.as.example.org
+Content-Type: application/json
+
+{
+    "grant_type": "urn:ietf:params:oauth:grant-type:uma-ticket",
+    "ticket": "tkt2-URS-xyz",
+    "claim_token": "<transformation_description>",
+    "claim_token_format": "http://www.w3.org/ns/formats/Turtle"
+}
+```
+</div>
+
+Access Delegation via Derivation Resource Identifiers {#access-delegation}
+-------------------------------------------------------------------------
+
+The following feature extends the baseline flows discussed in [[#aggregator-security-model]]. 
+It **MAY** be implemented by conforming Aggregator Servers and their associated Authorization Servers.
+
+Access delegation allows upstream data owners to retain policy control over who **MAY** access derived resources after
+those resources have been transformed and republished by an Aggregator Service. It operates through a
+`derivation_resource_id` issued by the UAS that binds the upstream resource, the intended transformation, and the
+resulting derived resource. Clients wishing to access a derived resource **MUST** demonstrate to the AAS they have been 
+granted access to all of these `derivation_resource_id`'s by the UAS's.
+
+### Upstream: Requesting Derivation Creation Access ### {#derivation-upstream}
+
+When the Aggregator intends to create a derived resource, it **MUST** include the scope
+`urn:knows:uma:scopes:derivation-creation` in the UMA token request to the UAS. If the URS is itself an Aggregator
+Service, the same scope **MUST** be included in that nested request as well.
+
+If the UAS grants access for derivation creation, it **MUST** include a `derivation_resource_id` and a
+`management_access_token` as top-level members in the token response alongside the standard OAuth 2.0 parameters. The
+`derivation_resource_id` is a stable identifier string that binds the upstream resource and transformation to the
+derived resource the Aggregator will create. If the Aggregator does not receive a `derivation_resource_id`, it **MUST**
+NOT use the upstream resource to create derived resources.
+
+If the Aggregator previously obtained a `derivation_resource_id` for the same upstream resource and
+transformation, it **SHOULD** include it as a hint in the token request. The UAS **SHOULD** reuse it if the hint is still
+valid and bound to the authenticated Aggregator and resource; otherwise it **SHOULD** ignore the hint and issue a new
+identifier.
+
+The `management_access_token` is an object with `access_token` and `token_type` fields that allows the Aggregator
+Service to manage the lifecycle of the `derivation_resource_id` at the UAS through the resource registration endpoint
+defined in [[!A4DS]]. Authorization Servers **MUST** only permit a `management_access_token` to be used for inspecting or
+modifying the `derivation_resource_id` resource linked to it, and **MUST** NOT permit it to create new resources. If the
+`management_access_token` is no longer valid, the Aggregator **MAY** obtain a new one by repeating the token request
+including the same `derivation_resource_id`.
+
+After obtaining the `derivation_resource_id`, the Aggregator **SHOULD** update the corresponding resource entry on the UAS
+to include at minimum the `resource_scopes` of the derived resource, and **SHOULD** also include its `name`,
+`description`, and `icon_uri`. This allows the UAS to validate scope requests from Clients and apply policies
+accordingly.
+
+The Aggregator **MUST** update the resource registration of the derived resource at the AAS to include a
+`derived_from` entry containing the `issuer` (the UAS) and `derivation_resource_id`. The AAS **MUST** expire any
+previously issued access tokens for that derived resource upon this update. The Aggregator **SHOULD** only begin
+serving the derived resource after this AAS registration update has succeeded.
+
+If access to the upstream resource is revoked for the Aggregator, the UAS **MUST** also revoke all associated
+`derivation_resource_id` identifiers and their related tokens. When a derived resource is no longer in use, the
+Aggregator **SHOULD** remove the `derived_from` entry at the AAS, **MAY** expire previous access tokens, and **SHOULD**
+delete the `derivation_resource_id` at the UAS using the `management_access_token`.
+
+This extends the upstream access flow after step 2:
+
+<img src="uml/8ea1e1a91d2c6d522574ce6eeee44e9817e2f87c.svg" alt="PlantUML Diagram" no-autosize>
+
+**2.1 UAS returns access token with derivation resource identifier**
+
+<div class="example">
+```json
+{
+    "access_token": "<upstream_access_token>",
+    "token_type": "Bearer",
+    "derivation_resource_id": "handle-id-1",
+    "management_access_token": {
+        "access_token": "<management_access_token>",
+        "token_type": "Bearer"
+    }
+}
+```
+</div>
+
+**3. Aggregator updates derivation_resource_id metadata on UAS**
+
+<div class="example">
+```http
+PUT /derivation-resources/handle-id-1 HTTP/1.1
+Host: upstream.as.example.org
+Authorization: Bearer <management_access_token>
+Content-Type: application/json
+
+{
+  "type": "https://agg.example.org/derivation-result",
+  "name": "Derived Resource 123",
+  "description": "<transformation_description>",
+  "icon_uri": "https://agg.example.org/icons/derived-resource-123.png",
+  "resource_scopes": [
+    "urn:knows:uma:scopes:read"
+  ]
+}
+```
+</div>
+
+**4. Aggregator updates resource registration at AAS with derived_from entry**
+
+<div class="example">
+```json
+{
+  "name": "Derived Resource 123",
+  "derived_from": [
+    {
+      "issuer": "https://upstream.as.example.org",
+      "derivation_resource_id": "handle-id-1"
+    }
+  ],
+  "resource_scopes": [
+    "urn:knows:uma:scopes:read"
+  ]
+}
+```
+</div>
+
+### Client Access to Delegated Derived Resources ### {#derivation-client}
+
+When a derived resource has a `derived_from` entry in its AAS registration, the AAS **MUST** enforce that Clients
+demonstrate access to each listed `derivation_resource_id` before issuing an RPT.
+
+If the Client presents a ticket for such a resource without the required upstream claim tokens, the AAS **MUST** respond
+with a `need_info` error. The `required_claims` array **MUST** contain one entry per upstream dependency, each with:
+
+- `claim_type`: **MUST** equal `https://w3id.org/aggregator#derivation-access`.
+- `claim_token_format`: **MUST** equal `urn:ietf:params:oauth:token-type:access_token`.
+- `issuer`: The UAS from which the Client **MUST** obtain an upstream access token.
+- `derivation_resource_id`: The resource identifier the Client **MUST** request access to at the UAS.
+- `resource_scopes`: The scopes the Client **MUST** request on that resource.
+
+The Client **MUST** request an access token from each `issuer` listed in `required_claims`, using a UMA permissions
+request with `resource_id` set to `derivation_resource_id` and `resource_scopes` as specified. The Client **MUST** then
+present each obtained upstream access token as a claim token to the AAS with `claim_token_format`
+`urn:ietf:params:oauth:token-type:access_token`. The AAS **MUST** validate each presented upstream access token with its
+corresponding UAS before issuing an RPT. The Aggregator **SHOULD** verify that the `derivation_resource_id`
+associated with the derived resource remains valid at the UAS before serving it, using the `management_access_token`
+on the resource registration endpoint defined in [[!A4DS]].
+
+This extends the client access flow between steps 2 and 3:
+
+<img src="uml/2f3c16c769e44f835c65a24b53afe6f051111625.svg" alt="PlantUML Diagram" no-autosize>
+
+**2.1 AAS responds with need_info requesting upstream access token**
+
+<div class="example">
+```json
+{
+  "error": "need_info",
+  "ticket": "tkt-2",
+  "required_claims": [
+    {
+      "claim_type": "https://w3id.org/aggregator#derivation-access",
+      "claim_token_format": "urn:ietf:params:oauth:token-type:access_token",
+      "issuer": "https://upstream.as.example.org",
+      "derivation_resource_id": "handle-id-1",
+      "resource_scopes": [ "urn:knows:uma:scopes:read" ]
+    }
+  ]
+}
+```
+</div>
+
+**2.2 Client requests upstream access token from UAS**
+
+<div class="example">
+```json
+{
+  "grant_type": "urn:ietf:params:oauth:grant-type:uma-ticket",
+  "permissions": [
+    {
+      "resource_id": "handle-id-1",
+      "resource_scopes": [ "urn:knows:uma:scopes:read" ]
+    }
+  ],
+  "claim_token": "<IDP_client_token>",
+  "claim_token_format": "http://openid.net/specs/openid-connect-core-1_0.html#IDToken"
+}
+```
+</div>
+
+**2.3 UAS returns upstream access token**
+
+<div class="example">
+```json
+{
+  "access_token": "RPT-uas-xyz"
+}
+```
+</div>
+
+**2.4 Client resubmits with upstream access token as claim**
+
+<div class="example">
+```json
+{
+  "grant_type": "urn:ietf:params:oauth:grant-type:uma-ticket",
+  "ticket": "tkt-2",
+  "claim_token_format": "urn:ietf:params:oauth:token-type:access_token",
+  "claim_token": "RPT-uas-xyz"
+}
+```
+</div>
+
+**2.5 AAS validates upstream token and issues RPT**
+
+The AAS validates the upstream access token with the UAS. If all policy checks succeed, it issues an RPT. The Client
+then proceeds as in the baseline client access flow from step 3.
+
+
+
+Vocabulary {#vocabulary}
+===================================
+
+The Aggregator vocabulary is defined in the `aggr:` namespace 
+(`https://w3id.org/aggregator#`). The following classes and properties are used 
+throughout this specification.
+
+Classes {#vocabulary-classes}
+---------------------------
+
+### aggr:Aggregator ### {#Aggregator}
+Describes an Aggregator Instance (its base URL is the Aggregator Description resource).
+
+**type:** [rdfs:Class](https://www.w3.org/TR/rdf-schema/#ch_class)<br>
+**subClassOf:** [schema:Service](https://schema.org/Service)<br>
+**subClassOf:** [foaf:Agent](https://xmlns.com/foaf/0.1/Agent)
+
+### aggr:Service ### {#Service}
+Represents a configured Aggregator Service that can be created, inspected, and removed via the Service
+Management API (e.g., `/services/{service_id}`).
+
+**type:** [rdfs:Class](https://www.w3.org/TR/rdf-schema/#ch_class)<br>
+**subClassOf:** [prov:SoftwareAgent](https://www.w3.org/TR/prov-o/#SoftwareAgent),
+[dcat:DataService](https://www.w3.org/TR/vocab-dcat-3/#DataService)
+
+### aggr:ServiceProfile ### {#ServiceProfile}
+Describes the semantic interface to which an `aggr:Service` can conform.
+
+**type:** [rdfs:Class](https://www.w3.org/TR/rdf-schema/#ch_class)
+
+### aggr:Endpoint ### {#Endpoint}
+Describes an endpoint supported by an Aggregator Service Profile.
+
+**type:** [rdfs:Class](https://www.w3.org/TR/rdf-schema/#ch_class)
+
+### aggr:AggregatorServer ### {#AggregatorServer}
+Describes the Aggregator Server Description document that advertises discovery metadata.
+
+**type:** [rdfs:Class](https://www.w3.org/TR/rdf-schema/#ch_class)<br>
+**subClassOf:** [schema:Service](https://schema.org/Service)
+
+### aggr:ServiceCollection ### {#ServiceCollection}
+Describes the service collection resource (e.g., `/services`).
+
+**type:** [rdfs:Class](https://www.w3.org/TR/rdf-schema/#ch_class)<br>
+**subClassOf:** [schema:Collection](https://schema.org/Collection),
+[hydra:Collection](https://www.hydra-cg.com/spec/latest/core/#collections)
+
+### aggr:ServiceCatalog ### {#ServiceCatalog}
+Describes a service catalog resource that lists the deployment functions supported by an Aggregator Server
+(and optionally instance-specific deployment functions).
+
+**type:** [rdfs:Class](https://www.w3.org/TR/rdf-schema/#ch_class)<br>
+**subClassOf:** [schema:Collection](https://schema.org/Collection),
+[hydra:Collection](https://www.hydra-cg.com/spec/latest/core/#collections)
+
+### aggr:ProfileCatalog ### {#ProfileCatalog}
+Describes a catalog of Aggregator Service Profiles supported by an Aggregator Server or Aggregator Instance.
+
+**type:** [rdfs:Class](https://www.w3.org/TR/rdf-schema/#ch_class)<br>
+**subClassOf:** [schema:Collection](https://schema.org/Collection),
+[hydra:Collection](https://www.hydra-cg.com/spec/latest/core/#collections)
+
+### aggr:ProvenanceLog ### {#ProvenanceLog}
+Describes a collection of provenance activities associated with a running Aggregator Service.
+
+**type:** [rdfs:Class](https://www.w3.org/TR/rdf-schema/#ch_class)<br>
+**subClassOf:** [schema:Collection](https://schema.org/Collection),
+[hydra:Collection](https://www.hydra-cg.com/spec/latest/core/#collections)
+
+### aggr:ServiceRequest ### {#ServiceRequest}
+Describes a request to deploy an Aggregator Service on an Aggregator
+
+**type:** [rdfs:Class](https://www.w3.org/TR/rdf-schema/#ch_class)<br>
+
+### aggr:ManagementFlow ### {#ManagementFlow}
+Describes a management flow supported by an Aggregator Server.
+This specification models each flow as an RDF class so that `aggr:supportedManagementFlow` can be
+semantically annotated by referencing the relevant flow class (e.g., `aggr:AuthorizationCodeFlow`).
+
+**type:** [rdfs:Class](https://www.w3.org/TR/rdf-schema/#ch_class)<br>
+**subClassOf:** [rdfs:Class](https://www.w3.org/TR/rdf-schema/#ch_class)
+
+### aggr:NoAuthFlow ### {#NoAuthFlow}
+Management flow where the Aggregator Instance does not authenticate and only accesses public resources.
+
+**type:** [rdfs:Class](https://www.w3.org/TR/rdf-schema/#ch_class)<br>
+**subClassOf:** [aggr:ManagementFlow](https://w3id.org/aggregator#ManagementFlow)
+
+### aggr:ProvisionFlow ### {#ProvisionFlow}
+Management flow where the Aggregator Server provisions an Aggregator Instance with its own identity.
+
+**type:** [rdfs:Class](https://www.w3.org/TR/rdf-schema/#ch_class)<br>
+**subClassOf:** [aggr:ManagementFlow](https://w3id.org/aggregator#ManagementFlow)
+
+### aggr:AuthorizationCodeFlow ### {#AuthorizationCodeFlow}
+Management flow based on OAuth 2.0 Authorization Code [[RFC6749]] (https://datatracker.ietf.org/doc/html/rfc6749)
+(via OpenID Connect), where the Aggregator acts on behalf of an end-user with a token scoped to the
+Aggregator.
+
+**type:** [rdfs:Class](https://www.w3.org/TR/rdf-schema/#ch_class)<br>
+**subClassOf:** [aggr:ManagementFlow](https://w3id.org/aggregator#ManagementFlow)
+
+### aggr:DeviceCodeFlow ### {#DeviceCodeFlow}
+Management flow based on OAuth 2.0 Device Authorization Grant [[RFC8628]].
+
+**type:** [rdfs:Class](https://www.w3.org/TR/rdf-schema/#ch_class)<br>
+**subClassOf:** [aggr:ManagementFlow](https://w3id.org/aggregator#ManagementFlow)
+
+Properties {#vocabulary-properties}
+-----------------------------------
+
+### aggr:createdAt ### {#createdAt}
+Timestamp when an `aggr:Aggregator` or `aggr:Service` was created.
+
+**type:** [rdf:Property](https://www.w3.org/TR/rdf-schema/#ch_property)<br>
+**domain:** [aggr:Aggregator](https://w3id.org/aggregator#Aggregator), [aggr:Service](https://w3id.org/aggregator#Service)<br>
+**range:** [xsd:dateTime](https://www.w3.org/TR/xmlschema11-2/#dateTime)
+
+### aggr:loginStatus ### {#loginStatus}
+Indicates whether the stored token set for an `aggr:Aggregator` is currently valid.
+
+**type:** [rdf:Property](https://www.w3.org/TR/rdf-schema/#ch_property)<br>
+**domain:** [aggr:Aggregator](https://w3id.org/aggregator#Aggregator)<br>
+**range:** [xsd:boolean](https://www.w3.org/TR/xmlschema11-2/#boolean)
+
+### aggr:tokenExpiry ### {#tokenExpiry}
+Timestamp when the current access token for an `aggr:Aggregator` will expire.
+
+**type:** [rdf:Property](https://www.w3.org/TR/rdf-schema/#ch_property)<br>
+**domain:** [aggr:Aggregator](https://w3id.org/aggregator#Aggregator)<br>
+**range:** [xsd:dateTime](https://www.w3.org/TR/xmlschema11-2/#dateTime)
+
+### aggr:serviceCollectionEndpoint ### {#serviceCollectionEndpoint}
+Links an `aggr:Aggregator` to its service collection endpoint.
+
+**type:** [rdf:Property](https://www.w3.org/TR/rdf-schema/#ch_property)<br>
+**domain:** [aggr:Aggregator](https://w3id.org/aggregator#Aggregator)<br>
+**range:** [xsd:anyURI](https://www.w3.org/TR/xmlschema11-2/#anyURI)
+
+### aggr:hasService ### {#hasService}
+Links an `aggr:ServiceCollection` to the `aggr:Service` instances it advertises.
+
+**type:** [rdf:Property](https://www.w3.org/TR/rdf-schema/#ch_property)<br>
+**domain:** [aggr:ServiceCollection](https://w3id.org/aggregator#ServiceCollection)<br>
+**range:** [aggr:Service](https://w3id.org/aggregator#Service)
+
+### aggr:hasDeploymentFunction ### {#hasDeploymentFunction}
+Links an `aggr:ServiceCatalog` to a supported `fno:Function` that deploys one or more Aggregator Services.
+
+**type:** [rdf:Property](https://www.w3.org/TR/rdf-schema/#ch_property)<br>
+**domain:** [aggr:ServiceCatalog](https://w3id.org/aggregator#ServiceCatalog)<br>
+**range:** [fno:Function](https://w3id.org/function/spec/#Function)
+
+### aggr:profileCatalog ### {#profileCatalog}
+References the Profile Catalog of an `aggr:Aggregator` or `aggr:AggregatorServer`.
+
+**type:** [rdf:Property](https://www.w3.org/TR/rdf-schema/#ch_property)<br>
+**domain:** [aggr:Aggregator](https://w3id.org/aggregator#Aggregator), [aggr:AggregatorServer](https://w3id.org/aggregator#AggregatorServer)<br>
+**range:** [aggr:ProfileCatalog](https://w3id.org/aggregator#ProfileCatalog)
+
+### aggr:hasProfile ### {#hasProfile}
+Links an `aggr:ProfileCatalog` to an Aggregator Service Profile supported in the catalog's scope.
+
+**type:** [rdf:Property](https://www.w3.org/TR/rdf-schema/#ch_property)<br>
+**domain:** [aggr:ProfileCatalog](https://w3id.org/aggregator#ProfileCatalog)<br>
+**range:** [aggr:ServiceProfile](https://w3id.org/aggregator#ServiceProfile)
+
+### aggr:performs ### {#performs}
+Links an `aggr:ServiceProfile` to a function that conforming services can perform.
+
+**type:** [rdf:Property](https://www.w3.org/TR/rdf-schema/#ch_property)<br>
+**domain:** [aggr:ServiceProfile](https://w3id.org/aggregator#ServiceProfile)<br>
+**range:** [fno:Function](https://w3id.org/function/spec/#Function)
+
+### aggr:composition ### {#composition}
+Links an `aggr:ServiceProfile` to a composition describing dataflow between its
+functions.
+
+**type:** [rdf:Property](https://www.w3.org/TR/rdf-schema/#ch_property)<br>
+**domain:** [aggr:ServiceProfile](https://w3id.org/aggregator#ServiceProfile)<br>
+**range:** [fnoc:Composition](https://fno.io/spec/#Composition)
+
+### aggr:supportsEndpoint ### {#supportsEndpoint}
+Links an `aggr:ServiceProfile` to an endpoint supported by conforming services.
+
+**type:** [rdf:Property](https://www.w3.org/TR/rdf-schema/#ch_property)<br>
+**domain:** [aggr:ServiceProfile](https://w3id.org/aggregator#ServiceProfile)<br>
+**range:** [aggr:Endpoint](https://w3id.org/aggregator#Endpoint)
+
+### aggr:path ### {#path}
+Specifies the path of an endpoint relative to the IRI of a conforming service.
+Its value begins with `/` and is appended to the service IRI after removing any
+trailing `/` from that IRI.
+
+**type:** [rdf:Property](https://www.w3.org/TR/rdf-schema/#ch_property)<br>
+**domain:** [aggr:Endpoint](https://w3id.org/aggregator#Endpoint)<br>
+**range:** [xsd:string](https://www.w3.org/TR/xmlschema11-2/#string)
+
+### aggr:forOutput ### {#forOutput}
+Identifies the function output represented by a dataset served by a conforming service.
+
+**type:** [rdf:Property](https://www.w3.org/TR/rdf-schema/#ch_property)<br>
+**domain:** [dcat:Dataset](https://www.w3.org/TR/vocab-dcat-3/#Dataset)<br>
+**range:** [fno:Output](https://w3id.org/function/spec/#Output)
+
+### aggr:updates ### {#updates}
+Links an operation to a blank node that identifies one or more functions and
+the parameters whose values the operation updates for those functions.
+
+**type:** [rdf:Property](https://www.w3.org/TR/rdf-schema/#ch_property)<br>
+**domain:** [hydra:Operation](https://www.hydra-cg.com/spec/latest/core/#hydra:Operation)
+
+### aggr:function ### {#function}
+Identifies a function in an `aggr:updates` or `aggr:returns` description.
+
+**type:** [rdf:Property](https://www.w3.org/TR/rdf-schema/#ch_property)<br>
+**range:** [fno:Function](https://w3id.org/function/spec/#Function)
+
+### aggr:parameter ### {#parameter}
+Identifies a parameter in an `aggr:updates` description.
+
+**type:** [rdf:Property](https://www.w3.org/TR/rdf-schema/#ch_property)<br>
+**range:** [fno:Parameter](https://w3id.org/function/spec/#Parameter)
+
+### aggr:output ### {#output}
+Identifies the output in an `aggr:returns` description.
+
+**type:** [rdf:Property](https://www.w3.org/TR/rdf-schema/#ch_property)<br>
+**range:** [fno:Output](https://w3id.org/function/spec/#Output)
+
+### aggr:executes ### {#executes}
+Links an operation to the function it executes.
+
+**type:** [rdf:Property](https://www.w3.org/TR/rdf-schema/#ch_property)<br>
+**domain:** [hydra:Operation](https://www.hydra-cg.com/spec/latest/core/#hydra:Operation)<br>
+**range:** [fno:Function](https://w3id.org/function/spec/#Function)
+
+### aggr:returns ### {#returns}
+Links an operation to a blank node that identifies the function and output
+returned by the operation.
+
+**type:** [rdf:Property](https://www.w3.org/TR/rdf-schema/#ch_property)<br>
+**domain:** [hydra:Operation](https://www.hydra-cg.com/spec/latest/core/#hydra:Operation)
+
+### aggr:hasAlgorithm ### {#hasAlgorithm}
+Links an `aggr:ServiceCatalog` to an algorithm it supports.
+
+**type:** [rdf:Property](https://www.w3.org/TR/rdf-schema/#ch_property)<br>
+**domain:** [aggr:ServiceCatalog](https://w3id.org/aggregator#ServiceCatalog)<br>
+**range:** [fno:Algorithm](https://w3id.org/function/spec/#Algorithm)
+
+### aggr:hasMapping ### {#hasMapping}
+Links an `aggr:ServiceCatalog` to a mapping it supports.
+
+**type:** [rdf:Property](https://www.w3.org/TR/rdf-schema/#ch_property)<br>
+**domain:** [aggr:ServiceCatalog](https://w3id.org/aggregator#ServiceCatalog)<br>
+**range:** [fno:Mapping](https://w3id.org/function/spec/#Mapping)
+
+### aggr:status ### {#status}
+Provides the lifecycle phase of an `aggr:Service` (values such as `running`, `stopped`, or `error`).
+
+**type:** [rdf:Property](https://www.w3.org/TR/rdf-schema/#ch_property)<br>
+**domain:** [aggr:Service](https://w3id.org/aggregator#Service)<br>
+**range:** [xsd:string](https://www.w3.org/TR/xmlschema11-2/#string)
+
+### aggr:statusDetail ### {#statusDetail}
+Provides a human-readable explanation of the current `aggr:Service` status (for example, a stop reason or error message).
+
+**type:** [rdf:Property](https://www.w3.org/TR/rdf-schema/#ch_property)<br>
+**domain:** [aggr:Service](https://w3id.org/aggregator#Service)<br>
+**range:** [xsd:string](https://www.w3.org/TR/xmlschema11-2/#string)
+
+### aggr:deploymentFunction ### {#deploymentFunction}
+Links a service request and its resulting service to the FnO function used to deploy the service. The deployment
+function describes service creation and does not necessarily describe functionality performed by the deployed service.
+
+**type:** [rdf:Property](https://www.w3.org/TR/rdf-schema/#ch_property)<br>
+**domain:** [aggr:Service](https://w3id.org/aggregator#Service),
+  [aggr:ServiceRequest](https://w3id.org/aggregator#ServiceRequest)<br>
+**range:** [fno:Function](https://w3id.org/function/spec/#Function)
+
+### aggr:implements ### {#implements}
+Provides the implementation used by an `aggr:Service` to perform its transformation.
+
+**type:** [rdf:Property](https://www.w3.org/TR/rdf-schema/#ch_property)<br>
+**domain:** [aggr:Service](https://w3id.org/aggregator#Service),
+  [aggr:ServiceRequest](https://w3id.org/aggregator#Service)<br>
+**range:** [fno:Implementation](https://w3id.org/function/spec/#Implementation)
+
+### aggr:fromAggregator ### {#fromAggregator}
+References the base URL of the `aggr:Aggregator` an Aggregator Instance (or Aggregator Service) resource belongs to.
+Used as an HTTP `Link` header relation ([[!Web-Linking]]) to discover the enclosing Aggregator Instance.
+
+**type:** [rdf:Property](https://www.w3.org/TR/rdf-schema/#ch_property)<br>
+**domain:** [rdfs:Resource](https://www.w3.org/TR/rdf-schema/#ch_resource)<br>
+**range:** [aggr:Aggregator](https://w3id.org/aggregator#Aggregator)
+
+### aggr:fromServer ### {#fromServer}
+References the base URL of the `aggr:AggregatorServer` an Aggregator Server, Aggregator Instance, or Aggregator Service
+resource belongs to. Used as an HTTP `Link` header relation ([[!Web-Linking]]) to discover the enclosing Aggregator Server.
+
+**type:** [rdf:Property](https://www.w3.org/TR/rdf-schema/#ch_property)<br>
+**domain:** [rdfs:Resource](https://www.w3.org/TR/rdf-schema/#ch_resource)<br>
+**range:** [aggr:AggregatorServer](https://w3id.org/aggregator#AggregatorServer)
+
+### aggr:fromService ### {#fromService}
+References the base URL of the `aggr:Service` an Aggregator Service resource belongs to.
+Used as an HTTP `Link` header relation ([[!Web-Linking]]) to discover the enclosing Aggregator Service.
+It **MAY** also be used to link a service output `dcat:Distribution` to the `aggr:Service` that exposes it.
+
+**type:** [rdf:Property](https://www.w3.org/TR/rdf-schema/#ch_property)<br>
+**domain:** [rdfs:Resource](https://www.w3.org/TR/rdf-schema/#ch_resource)<br>
+**range:** [aggr:Service](https://w3id.org/aggregator#Service)
+
+### aggr:provenanceLog ### {#provenanceLog}
+Links an `aggr:Service` to its provenance log.
+
+**type:** [rdf:Property](https://www.w3.org/TR/rdf-schema/#ch_property)<br>
+**domain:** [aggr:Service](https://w3id.org/aggregator#Service)<br>
+**range:** [aggr:ProvenanceLog](https://w3id.org/aggregator#ProvenanceLog)
+
+### aggr:hasActivity ### {#hasActivity}
+Links an `aggr:ProvenanceLog` to an activity it includes.
+
+**type:** [rdf:Property](https://www.w3.org/TR/rdf-schema/#ch_property)<br>
+**domain:** [aggr:ProvenanceLog](https://w3id.org/aggregator#ProvenanceLog)<br>
+**range:** [prov:Activity](https://www.w3.org/ns/prov#Activity)
+
+### aggr:managementEndpoint ### {#managementEndpoint}
+Links an `aggr:AggregatorServer` to its management endpoint.
+
+**type:** [rdf:Property](https://www.w3.org/TR/rdf-schema/#ch_property)<br>
+**domain:** [aggr:AggregatorServer](https://w3id.org/aggregator#AggregatorServer)<br>
+**range:** [xsd:anyURI](https://www.w3.org/TR/xmlschema11-2/#anyURI)
+
+### aggr:supportedManagementFlow ### {#supportedManagementFlow}
+Lists the management flows advertised by an `aggr:AggregatorServer`.
+
+**type:** [rdf:Property](https://www.w3.org/TR/rdf-schema/#ch_property)<br>
+**domain:** [aggr:AggregatorServer](https://w3id.org/aggregator#AggregatorServer)<br>
+**range:** [rdfs:Class](https://www.w3.org/TR/rdf-schema/#ch_class) (expected to be an [aggr:ManagementFlow](https://w3id.org/aggregator#ManagementFlow) class)
+
+### aggr:managementRequestFormatSupported ### {#managementRequestFormatSupported}
+Lists the supported request formats for an `aggr:AggregatorServer` management endpoint.
+
+**type:** [rdf:Property](https://www.w3.org/TR/rdf-schema/#ch_property)<br>
+**domain:** [aggr:AggregatorServer](https://w3id.org/aggregator#AggregatorServer)<br>
+**range:** [xsd:string](https://www.w3.org/TR/xmlschema11-2/#string)
+
+### aggr:specVersion ### {#specVersion}
+States which version of this specification an `aggr:AggregatorServer` implements.
+
+**type:** [rdf:Property](https://www.w3.org/TR/rdf-schema/#ch_property)<br>
+**domain:** [aggr:AggregatorServer](https://w3id.org/aggregator#AggregatorServer)<br>
+**range:** [xsd:string](https://www.w3.org/TR/xmlschema11-2/#string)
+
+### aggr:clientIdentifier ### {#clientIdentifier}
+Links an `aggr:AggregatorServer` to its Client ID Document.
+
+**type:** [rdf:Property](https://www.w3.org/TR/rdf-schema/#ch_property)<br>
+**domain:** [aggr:AggregatorServer](https://w3id.org/aggregator#AggregatorServer)<br>
+**range:** [xsd:anyURI](https://www.w3.org/TR/xmlschema11-2/#anyURI)
+
+### aggr:serviceCatalog ### {#serviceCatalog}
+References the service catalog of an `aggr:Aggregator` (its instance-level service catalog) or an
+`aggr:AggregatorServer` (its server-level service catalog).
+
+**type:** [rdf:Property](https://www.w3.org/TR/rdf-schema/#ch_property)<br>
+**domain:** [aggr:Aggregator](https://w3id.org/aggregator#Aggregator), [aggr:AggregatorServer](https://w3id.org/aggregator#AggregatorServer)<br>
+**range:** [aggr:ServiceCatalog](https://w3id.org/aggregator#ServiceCatalog)
+
+Claim Types {#vocabulary-claim-types}
+---------------------------
+
+### aggr:transformation-description ### {#transformation-description}
+Identifier for the UMA `claim_type` used to request or provide a transformation description.
+
+**type:** [rdfs:Resource](https://www.w3.org/TR/rdf-schema/#ch_resource)
+
+Claim tokens of this type **MUST** be RDF descriptions of the intended transformation (for example an `fno:Execution` or a 
+reference to a service catalog entry). Acceptable `claim_token_format` values are URIs identifying RDF
+serializations (such as `http://www.w3.org/ns/formats/Turtle` and `http://www.w3.org/ns/formats/JSON-LD`).
+
+### aggr:derivation-access ### {#derivation-access}
+Identifier for the UMA `claim_type` used to request or provide upstream access tokens for derived resources.
+
+**type:** [rdfs:Resource](https://www.w3.org/TR/rdf-schema/#ch_resource)
+
+Claim tokens of this type **MUST** be access tokens issued by the upstream Authorization Server for the
+`derivation_resource_id` referenced in the claim request.
+

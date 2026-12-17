@@ -73,7 +73,7 @@
           ]
         },
         "level1-latest": {
-          "latest-run": "2026-12-17T11:52:56.100Z",
+          "latest-run": "2026-12-17T12:52:51.726Z",
           "builds": [
             {
               "date": "2025-03-11T15:44:54.930Z",
@@ -120,7 +120,7 @@
           ]
         },
         "level1-commits": {
-          "latest-run": "2026-12-17T11:52:56.099Z",
+          "latest-run": "2026-12-17T12:52:51.726Z",
           "builds": [
             {
               "date": "2025-03-11T15:44:54.418Z",
@@ -170,7 +170,7 @@
           ]
         },
         "level0-latest": {
-          "latest-run": "2026-12-17T11:52:56.100Z",
+          "latest-run": "2026-12-17T12:52:51.726Z",
           "builds": [
             {
               "date": "2025-03-11T15:44:54.927Z",
@@ -184,7 +184,7 @@
     "claims-network": {
       "publications": {
         "all-commits": {
-          "latest-run": "2026-12-17T11:52:56.413Z",
+          "latest-run": "2026-12-17T12:52:52.094Z",
           "builds": [
             {
               "date": "2025-01-16T15:14:46.549Z",
@@ -276,7 +276,7 @@
           ]
         },
         "latest": {
-          "latest-run": "2026-12-17T11:52:56.413Z",
+          "latest-run": "2026-12-17T12:52:52.094Z",
           "builds": [
             {
               "date": "2025-01-17T12:10:16.837Z",
@@ -369,7 +369,7 @@
     "ldes-server-for-developers": {
       "publications": {
         "all-commits": {
-          "latest-run": "2026-12-17T11:53:00.780Z",
+          "latest-run": "2026-12-17T12:52:56.127Z",
           "builds": [
             {
               "date": "2025-01-20T13:42:57.769Z",
@@ -454,7 +454,7 @@
           ]
         },
         "latest": {
-          "latest-run": "2026-12-17T11:53:00.780Z",
+          "latest-run": "2026-12-17T12:52:56.127Z",
           "builds": [
             {
               "date": "2025-01-20T13:42:57.772Z",
@@ -553,7 +553,7 @@
     "force": {
       "publications": {
         "all-commits": {
-          "latest-run": "2026-12-17T11:52:57.020Z",
+          "latest-run": "2026-12-17T12:52:52.752Z",
           "builds": [
             {
               "date": "2025-03-19T14:29:20.871Z",
@@ -633,7 +633,7 @@
           ]
         },
         "latest": {
-          "latest-run": "2026-12-17T11:52:57.020Z",
+          "latest-run": "2026-12-17T12:52:52.752Z",
           "builds": [
             {
               "date": "2025-03-19T14:29:20.874Z",
@@ -726,7 +726,7 @@
     "odrl3proposal": {
       "publications": {
         "all-commits": {
-          "latest-run": "2026-12-17T11:53:01.702Z",
+          "latest-run": "2026-12-17T12:52:57.186Z",
           "builds": [
             {
               "date": "2025-05-13T11:07:04.789Z",
@@ -761,7 +761,7 @@
           ]
         },
         "latest": {
-          "latest-run": "2026-12-17T11:53:01.702Z",
+          "latest-run": "2026-12-17T12:52:57.186Z",
           "builds": [
             {
               "date": "2025-05-13T11:07:04.795Z",
@@ -800,7 +800,7 @@
     "policy-instantiation": {
       "publications": {
         "all-commits": {
-          "latest-run": "2026-12-17T11:53:02.319Z",
+          "latest-run": "2026-12-17T12:52:57.845Z",
           "builds": [
             {
               "date": "2025-05-13T11:07:05.764Z",
@@ -820,7 +820,7 @@
           ]
         },
         "latest": {
-          "latest-run": "2026-12-17T11:53:02.319Z",
+          "latest-run": "2026-12-17T12:52:57.845Z",
           "builds": [
             {
               "date": "2025-05-13T11:07:05.771Z",
@@ -847,7 +847,7 @@
     "sotw": {
       "publications": {
         "all-commits": {
-          "latest-run": "2026-12-17T11:53:02.967Z",
+          "latest-run": "2026-12-17T12:52:58.538Z",
           "builds": [
             {
               "date": "2025-05-13T11:07:06.895Z",
@@ -954,7 +954,7 @@
           ]
         },
         "latest": {
-          "latest-run": "2026-12-17T11:53:02.967Z",
+          "latest-run": "2026-12-17T12:52:58.538Z",
           "builds": [
             {
               "date": "2025-05-13T11:07:06.903Z",
@@ -1047,7 +1047,7 @@
     "hedge": {
       "publications": {
         "all-commits": {
-          "latest-run": "2026-12-17T11:53:00.226Z",
+          "latest-run": "2026-12-17T12:52:55.637Z",
           "builds": [
             {
               "date": "2025-06-24T08:24:56.495Z",
@@ -1181,7 +1181,7 @@
           ]
         },
         "latest": {
-          "latest-run": "2026-12-17T11:53:00.226Z",
+          "latest-run": "2026-12-17T12:52:55.637Z",
           "builds": [
             {
               "date": "2025-06-24T08:24:56.500Z",
@@ -1280,7 +1280,7 @@
           ]
         },
         "latest": {
-          "latest-run": "2026-12-17T11:52:56.695Z",
+          "latest-run": "2026-12-17T12:52:52.428Z",
           "builds": [
             {
               "date": "2025-06-25T15:27:36.687Z",
@@ -1315,7 +1315,7 @@
           ]
         },
         "all-commits-main": {
-          "latest-run": "2026-12-17T11:52:56.695Z",
+          "latest-run": "2026-12-17T12:52:52.428Z",
           "builds": [
             {
               "date": "2025-07-09T15:39:26.310Z",
@@ -1341,7 +1341,7 @@
     "time-fn": {
       "publications": {
         "all-commits": {
-          "latest-run": "2026-12-17T11:53:03.568Z",
+          "latest-run": "2026-12-17T12:52:59.152Z",
           "builds": [
             {
               "date": "2025-07-01T09:39:09.020Z",
@@ -1377,7 +1377,7 @@
           ]
         },
         "latest": {
-          "latest-run": "2026-12-17T11:53:03.568Z",
+          "latest-run": "2026-12-17T12:52:59.152Z",
           "builds": [
             {
               "date": "2025-07-01T09:39:09.023Z",
@@ -1422,7 +1422,7 @@
     "trustenvelope": {
       "publications": {
         "all-commits": {
-          "latest-run": "2026-12-17T11:53:03.906Z",
+          "latest-run": "2026-12-17T12:52:59.507Z",
           "builds": [
             {
               "date": "2025-08-06T05:51:40.120Z",
@@ -1511,7 +1511,7 @@
           ]
         },
         "latest": {
-          "latest-run": "2026-12-17T11:53:03.906Z",
+          "latest-run": "2026-12-17T12:52:59.507Z",
           "builds": [
             {
               "date": "2025-08-06T05:51:40.132Z",
@@ -1598,7 +1598,7 @@
     "SA4DS": {
       "publications": {
         "all-commits": {
-          "latest-run": "2026-12-17T11:53:02.653Z",
+          "latest-run": "2026-12-17T12:52:58.177Z",
           "builds": [
             {
               "date": "2025-10-30T13:04:34.103Z",
@@ -1615,7 +1615,7 @@
           ]
         },
         "latest": {
-          "latest-run": "2026-12-17T11:53:02.653Z",
+          "latest-run": "2026-12-17T12:52:58.177Z",
           "builds": [
             {
               "date": "2025-11-24T17:28:19.354Z",
@@ -1636,7 +1636,7 @@
     "sparql-1-1-incremental-protocol": {
       "publications": {
         "all-commits": {
-          "latest-run": "2026-12-17T11:53:03.277Z",
+          "latest-run": "2026-12-17T12:52:58.847Z",
           "builds": [
             {
               "date": "2025-10-30T13:04:35.064Z",
@@ -1683,7 +1683,7 @@
           ]
         },
         "latest": {
-          "latest-run": "2026-12-17T11:53:03.277Z",
+          "latest-run": "2026-12-17T12:52:58.847Z",
           "builds": [
             {
               "date": "2025-11-24T17:28:19.840Z",
@@ -1716,7 +1716,7 @@
     "aggregator-protocol": {
       "publications": {
         "all-commits": {
-          "latest-run": "2026-12-17T11:52:55.763Z",
+          "latest-run": "2026-12-17T12:52:51.343Z",
           "builds": [
             {
               "date": "2025-11-24T17:28:17.074Z",
@@ -1879,11 +1879,17 @@
               "commit": "97f845a19471baac8a44d550fafd54920c338129",
               "path": "aggregator-protocol/all/97f845a19471baac8a44d550fafd54920c338129",
               "status": "success"
+            },
+            {
+              "date": "2026-12-17T12:52:51.343Z",
+              "commit": "279e0103db1b1afa6d38e471333dad11519f9777",
+              "path": "aggregator-protocol/all/279e0103db1b1afa6d38e471333dad11519f9777",
+              "status": "success"
             }
           ]
         },
         "latest": {
-          "latest-run": "2026-12-17T11:52:55.763Z",
+          "latest-run": "2026-12-17T12:52:51.349Z",
           "builds": [
             {
               "date": "2025-11-24T17:28:17.078Z",
@@ -2010,6 +2016,12 @@
               "path": "aggregator-protocol/latest",
               "source": "/builds/KNoWS/spec-platform/pipeline/tmp/storage-repo/dist/aggregator-protocol/all/97f845a19471baac8a44d550fafd54920c338129",
               "status": "success"
+            },
+            {
+              "date": "2026-12-17T12:52:51.349Z",
+              "path": "aggregator-protocol/latest",
+              "source": "/builds/KNoWS/spec-platform/pipeline/tmp/storage-repo/dist/aggregator-protocol/all/279e0103db1b1afa6d38e471333dad11519f9777",
+              "status": "success"
             }
           ]
         }
@@ -2018,7 +2030,7 @@
     "PolicyCAT": {
       "publications": {
         "all-commits": {
-          "latest-run": "2026-12-17T11:53:02.020Z",
+          "latest-run": "2026-12-17T12:52:57.541Z",
           "builds": [
             {
               "date": "2026-01-05T15:17:30.482Z",
@@ -2041,7 +2053,7 @@
           ]
         },
         "latest": {
-          "latest-run": "2026-12-17T11:53:02.020Z",
+          "latest-run": "2026-12-17T12:52:57.541Z",
           "builds": [
             {
               "date": "2026-01-05T15:17:30.488Z",
@@ -2068,7 +2080,7 @@
     "mea": {
       "publications": {
         "all-commits": {
-          "latest-run": "2026-12-17T11:53:01.365Z",
+          "latest-run": "2026-12-17T12:52:56.792Z",
           "builds": [
             {
               "date": "2026-04-15T07:51:33.617Z",
@@ -2079,7 +2091,7 @@
           ]
         },
         "latest": {
-          "latest-run": "2026-12-17T11:53:01.365Z",
+          "latest-run": "2026-12-17T12:52:56.792Z",
           "builds": [
             {
               "date": "2026-04-15T07:51:33.621Z",
@@ -2094,7 +2106,7 @@
     "ldt-interoperability-blueprint": {
       "publications": {
         "all-commits": {
-          "latest-run": "2026-12-17T11:53:01.068Z",
+          "latest-run": "2026-12-17T12:52:56.487Z",
           "builds": [
             {
               "date": "2026-04-22T08:22:34.618Z",
@@ -2315,7 +2327,7 @@
           ]
         },
         "latest": {
-          "latest-run": "2026-12-17T11:53:01.068Z",
+          "latest-run": "2026-12-17T12:52:56.487Z",
           "builds": [
             {
               "date": "2026-04-22T08:22:34.620Z",
@@ -2462,7 +2474,7 @@
           ]
         },
         "v1.0.1": {
-          "latest-run": "2026-12-17T11:53:01.068Z",
+          "latest-run": "2026-12-17T12:52:56.487Z",
           "builds": [
             {
               "date": "2026-05-18T09:34:02.311Z",
@@ -2476,7 +2488,7 @@
     "janus-ql": {
       "publications": {
         "all-commits": {
-          "latest-run": "2026-12-17T11:53:00.580Z",
+          "latest-run": "2026-12-17T12:52:55.949Z",
           "builds": [
             {
               "date": "2026-06-30T15:33:34.387Z",
@@ -2583,7 +2595,7 @@
           ]
         },
         "latest": {
-          "latest-run": "2026-12-17T11:53:00.580Z",
+          "latest-run": "2026-12-17T12:52:55.949Z",
           "builds": [
             {
               "date": "2026-06-30T15:33:34.389Z",
@@ -2658,7 +2670,7 @@
     "gpm": {
       "publications": {
         "core-latest": {
-          "latest-run": "2026-12-17T11:52:59.919Z",
+          "latest-run": "2026-12-17T12:52:55.249Z",
           "builds": [
             {
               "date": "2026-12-07T08:06:46.224Z",
@@ -2681,7 +2693,7 @@
           ]
         },
         "core-commits": {
-          "latest-run": "2026-12-17T11:52:57.300Z",
+          "latest-run": "2026-12-17T12:52:53.093Z",
           "builds": [
             {
               "date": "2026-12-07T08:06:38.215Z",
@@ -2704,7 +2716,7 @@
           ]
         },
         "oauth-latest": {
-          "latest-run": "2026-12-17T11:52:59.919Z",
+          "latest-run": "2026-12-17T12:52:55.249Z",
           "builds": [
             {
               "date": "2026-12-07T08:06:46.226Z",
@@ -2727,7 +2739,7 @@
           ]
         },
         "oauth-commits": {
-          "latest-run": "2026-12-17T11:52:57.578Z",
+          "latest-run": "2026-12-17T12:52:53.411Z",
           "builds": [
             {
               "date": "2026-12-07T08:06:39.683Z",
@@ -2750,7 +2762,7 @@
           ]
         },
         "uma-latest": {
-          "latest-run": "2026-12-17T11:52:59.919Z",
+          "latest-run": "2026-12-17T12:52:55.249Z",
           "builds": [
             {
               "date": "2026-12-07T08:06:46.227Z",
@@ -2773,7 +2785,7 @@
           ]
         },
         "uma-commits": {
-          "latest-run": "2026-12-17T11:52:57.848Z",
+          "latest-run": "2026-12-17T12:52:53.702Z",
           "builds": [
             {
               "date": "2026-12-07T08:06:40.829Z",
@@ -2796,7 +2808,7 @@
           ]
         },
         "gnap-latest": {
-          "latest-run": "2026-12-17T11:52:59.919Z",
+          "latest-run": "2026-12-17T12:52:55.249Z",
           "builds": [
             {
               "date": "2026-12-07T08:06:46.229Z",
@@ -2819,7 +2831,7 @@
           ]
         },
         "gnap-commits": {
-          "latest-run": "2026-12-17T11:52:58.385Z",
+          "latest-run": "2026-12-17T12:52:53.978Z",
           "builds": [
             {
               "date": "2026-12-07T08:06:41.877Z",
@@ -2842,7 +2854,7 @@
           ]
         },
         "odrl-latest": {
-          "latest-run": "2026-12-17T11:52:59.919Z",
+          "latest-run": "2026-12-17T12:52:55.249Z",
           "builds": [
             {
               "date": "2026-12-07T08:06:46.230Z",
@@ -2865,7 +2877,7 @@
           ]
         },
         "odrl-commits": {
-          "latest-run": "2026-12-17T11:52:58.731Z",
+          "latest-run": "2026-12-17T12:52:54.258Z",
           "builds": [
             {
               "date": "2026-12-07T08:06:42.888Z",
@@ -2888,7 +2900,7 @@
           ]
         },
         "dataspaces-latest": {
-          "latest-run": "2026-12-17T11:52:59.919Z",
+          "latest-run": "2026-12-17T12:52:55.249Z",
           "builds": [
             {
               "date": "2026-12-07T08:06:46.232Z",
@@ -2911,7 +2923,7 @@
           ]
         },
         "dataspaces-commits": {
-          "latest-run": "2026-12-17T11:52:59.029Z",
+          "latest-run": "2026-12-17T12:52:54.557Z",
           "builds": [
             {
               "date": "2026-12-07T08:06:43.919Z",
@@ -2934,7 +2946,7 @@
           ]
         },
         "oidc-latest": {
-          "latest-run": "2026-12-17T11:52:59.919Z",
+          "latest-run": "2026-12-17T12:52:55.249Z",
           "builds": [
             {
               "date": "2026-12-07T08:06:46.233Z",
@@ -2957,7 +2969,7 @@
           ]
         },
         "oidc-commits": {
-          "latest-run": "2026-12-17T11:52:59.359Z",
+          "latest-run": "2026-12-17T12:52:54.957Z",
           "builds": [
             {
               "date": "2026-12-07T08:06:45.130Z",
@@ -2980,7 +2992,7 @@
           ]
         },
         "openid-latest": {
-          "latest-run": "2026-12-17T11:52:59.919Z",
+          "latest-run": "2026-12-17T12:52:55.249Z",
           "builds": [
             {
               "date": "2026-12-07T08:06:46.235Z",
@@ -3003,7 +3015,7 @@
           ]
         },
         "openid-commits": {
-          "latest-run": "2026-12-17T11:52:59.919Z",
+          "latest-run": "2026-12-17T12:52:55.249Z",
           "builds": [
             {
               "date": "2026-12-07T08:06:46.212Z",
@@ -3029,7 +3041,7 @@
     }
   },
   "orchestrator": {
-    "latest-run": "2026-12-17T11:53:03.906Z",
+    "latest-run": "2026-12-17T12:52:59.507Z",
     "version": "1.1.4"
   }
 }
